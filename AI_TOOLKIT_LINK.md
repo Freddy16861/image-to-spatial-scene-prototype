@@ -1,6 +1,6 @@
 # AI Toolkit Link
 
-Project Name: image-to-spatial-scene-prototype
+Project Name: Fredepth
 
 Toolkit Path:
 

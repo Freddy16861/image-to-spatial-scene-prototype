@@ -1,5 +1,5 @@
 {
-  "name": "image-to-spatial-scene",
+  "name": "fredepth",
   "frontendUrl": "http://127.0.0.1:5180/",
   "requiredFiles": ["index.html", "node_modules/vite/bin/vite.js", "depth-service/.venv/Scripts/python.exe", "depth-service/depth_service/server.py"],
   "services": [
@@ -17,7 +17,7 @@
       "arguments": ["{root}/node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "5180", "--strictPort"],
       "port": 5180,
       "url": "http://127.0.0.1:5180/",
-      "marker": "Image to Spatial Scene"
+      "marker": "Fredepth"
     }
   ]
 }

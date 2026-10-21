@@ -473,7 +473,7 @@ export function createApp({ root }) {
       const link = document.createElement('a')
       const tag = settings.showCutMask ? 'cutmask' : 'render'
       link.href = url
-      link.download = `spatial-${tag}-${Date.now()}.png`
+      link.download = `fredepth-${tag}-${Date.now()}.png`
       link.click()
       URL.revokeObjectURL(url)
     }, 'image/png')
@@ -656,7 +656,7 @@ export function createApp({ root }) {
         }
       })
 
-      downloadBlob(blob, `spatial-loop-${path}-${settings.loopSeconds}s-${Date.now()}.webm`)
+      downloadBlob(blob, `fredepth-loop-${path}-${settings.loopSeconds}s-${Date.now()}.webm`)
       ui.setStatus(`已导出 ${totalFrames} 帧 @ ${fps}fps · ${(blob.size / 1048576).toFixed(1)}MB`)
     } catch (error) {
       ui.setStatus(`录制失败：${error.message}`)

@@ -1,7 +1,7 @@
 [project]
 name = "depth-service"
 version = "0.1.0"
-description = "Local GPU depth estimation for image-to-spatial-scene (Depth Anything V2 / MoGe-2 / Depth Pro)"
+description = "Local GPU depth estimation for Fredepth (Depth Anything V2 / MoGe-2 / Depth Pro)"
 requires-python = ">=3.11,<3.13"
 dependencies = [
   # RTX 50xx (Blackwell, sm_120) needs CUDA 12.8+ builds. cu130 matches the index MoGe itself pins.

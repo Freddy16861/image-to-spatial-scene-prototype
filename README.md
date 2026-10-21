@@ -1,4 +1,4 @@
-# Image to Spatial Scene
+# Fredepth
 
 上传一张照片，得到可信的 3D 视差。全程在本机推理，图片不会离开这台电脑。
 

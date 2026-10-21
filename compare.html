@@ -3,33 +3,65 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LDI vs SHARP</title>
+    <title>LDI vs SHARP · Fredepth</title>
+    <link rel="icon" href="data:," />
   </head>
   <body>
-    <header class="bar">
-      <strong>LDI vs SHARP</strong>
-      <label>照片 <select data-photo></select></label>
-      <label>LDI 深度 <select data-depth></select></label>
-      <label>运镜 <select data-path></select></label>
-      <button data-play>暂停</button>
-      <label class="grow">相位 <input data-phase type="range" min="0" max="1" step="0.001" value="0" /></label>
-      <label>幅度 <input data-amp type="range" min="1" max="3" step="0.25" value="1" /> <span data-amp-value>1×</span></label>
-      <label title="应用默认会按 LDI 场景的洞/裁切风险缩小运镜幅度"><input data-safe type="checkbox" checked /> LDI 风险自适应</label>
-    </header>
-    <nav class="views">
-      静态视角（与 visual-regression 相同）：
-      <button data-view="reference">参考</button>
-      <button data-view="left">左</button>
-      <button data-view="right">右</button>
-      <button data-view="up">上</button>
-      <button data-view="dolly">推近</button>
-      <button data-view="">回到运镜</button>
-    </nav>
-    <main class="panes">
-      <figure><canvas data-ldi></canvas><figcaption data-ldi-caption>LDI</figcaption></figure>
-      <figure><canvas data-splat></canvas><figcaption data-splat-caption>SHARP</figcaption></figure>
-    </main>
-    <p class="status" data-status>加载中…</p>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/">
+          <span class="brand-icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
+          <span>Fredepth<small>单张照片 → 3D 空间</small></span>
+        </a>
+        <div class="nav-label">工作区</div>
+        <a class="nav" href="/">首页</a>
+        <div class="nav-label">工具</div>
+        <a class="nav active" href="/compare.html">LDI vs SHARP 对比</a>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="breadcrumb">LDI vs SHARP 对比</div>
+          <div class="local-badge">LOCAL ONLY</div>
+        </header>
+
+        <div class="content compare-content">
+          <div class="page-title compact">
+            <div>
+              <h1>LDI vs SHARP</h1>
+              <p class="muted status" data-status>加载中…</p>
+            </div>
+          </div>
+
+          <div class="panel compare-controls">
+            <label>照片 <select data-photo></select></label>
+            <label>LDI 深度 <select data-depth></select></label>
+            <label>运镜 <select data-path></select></label>
+            <button data-play>暂停</button>
+            <label class="grow">相位 <input data-phase type="range" min="0" max="1" step="0.001" value="0" /></label>
+            <label>幅度 <input data-amp type="range" min="1" max="3" step="0.25" value="1" /> <span data-amp-value>1×</span></label>
+            <label title="应用默认会按 LDI 场景的洞/裁切风险缩小运镜幅度"><input data-safe type="checkbox" checked /> LDI 风险自适应</label>
+          </div>
+
+          <nav class="views">
+            <span class="muted">静态视角（与 visual-regression 相同）</span>
+            <button data-view="reference">参考</button>
+            <button data-view="left">左</button>
+            <button data-view="right">右</button>
+            <button data-view="up">上</button>
+            <button data-view="dolly">推近</button>
+            <button data-view="">回到运镜</button>
+          </nav>
+
+          <div class="panel compare-stage">
+            <div class="panes">
+              <figure><canvas data-ldi></canvas><figcaption data-ldi-caption>LDI</figcaption></figure>
+              <figure><canvas data-splat></canvas><figcaption data-splat-caption>SHARP</figcaption></figure>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
     <script type="module" src="/src/compare/main.js"></script>
   </body>
 </html>

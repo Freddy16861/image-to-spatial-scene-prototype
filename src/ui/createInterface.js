@@ -142,7 +142,7 @@ export function createInterface(root, settings, handlers) {
     <aside class="sidebar">
       <button class="brand" data-nav="home" type="button">
         <span class="brand-icon">${icon('cube', 22)}</span>
-        <span>Spatial Scene<small>单张照片 → 3D 空间</small></span>
+        <span>Fredepth<small>单张照片 → 3D 空间</small></span>
       </button>
 
       <div class="nav-label">工作区</div>
@@ -162,6 +162,7 @@ export function createInterface(root, settings, handlers) {
     <main class="main">
       <header class="topbar">
         <div class="breadcrumb" data-crumb>首页</div>
+        <p class="slogan"><strong>Give every photo depth.</strong><span>让照片，不止于平面。</span></p>
         <div class="local-badge">${icon('shield', 14)}LOCAL ONLY</div>
       </header>
 
@@ -169,60 +170,64 @@ export function createInterface(root, settings, handlers) {
         <section class="page" data-page="home">
           <div class="page-title">
             <div>
-              <p class="eyebrow">IMAGE → SPATIAL SCENE</p>
               <h1>把一张照片变成可以走进去的空间</h1>
               <p class="muted">本机 GPU 用 SHARP 重建 3D 高斯；没有 GPU 服务时在浏览器里用分层深度（LDI）回退。生成后选运镜，导出无缝循环视频。</p>
             </div>
-            <div class="title-actions">
-              <button class="primary" type="button" data-pick>${icon('upload', 16)}选择图片</button>
+          </div>
+
+          <div class="home-layout">
+            <div class="home-main">
+              <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="上传图片">
+                <span class="dropzone-icon">${icon('image', 28)}</span>
+                <h2>把照片拖到这里</h2>
+                <p class="muted">或点击选择 · JPG / PNG / WEBP</p>
+                <button class="primary" type="button" data-pick>${icon('upload', 16)}选择图片</button>
+                <ul class="tips">
+                  <li><span class="dot"></span>有前后景层次的照片效果最好：人和背景、街景、桌上的物件</li>
+                  <li><span class="dot gray"></span>正面平拍的墙面、文档、店招几乎没有深度，出不来视差</li>
+                </ul>
+              </div>
+
+              <div class="samples-block">
+                <div class="section-head">
+                  <h2>示例照片</h2>
+                  <span class="muted">点一下直接生成 · 来自 Wikimedia Commons</span>
+                </div>
+                <div class="sample-grid" data-samples></div>
+              </div>
             </div>
-          </div>
 
-          <div class="stats">
-            <div><span>渲染引擎</span><strong data-stat-engine>检测中</strong><small data-stat-engine-note>&nbsp;</small></div>
-            <div><span>本机 GPU</span><strong class="stat-text" data-stat-gpu>—</strong><small data-stat-gpu-note>&nbsp;</small></div>
-            <div><span>本次已生成</span><strong data-stat-count>0</strong><small>张</small></div>
-            <div><span>平均就绪</span><strong data-stat-time>—</strong><small>从上传到可交互</small></div>
-          </div>
+            <aside class="home-side">
+              <div class="stats">
+                <div><span>渲染引擎</span><strong data-stat-engine>检测中</strong><small data-stat-engine-note>&nbsp;</small></div>
+                <div><span>本机 GPU</span><strong class="stat-text" data-stat-gpu>—</strong><small data-stat-gpu-note>&nbsp;</small></div>
+                <div><span>本次已生成</span><strong data-stat-count>0</strong><small>张</small></div>
+                <div><span>平均就绪</span><strong data-stat-time>—</strong><small>从上传到可交互</small></div>
+              </div>
 
-          <div class="home-grid">
-            <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="上传图片">
-              <span class="dropzone-icon">${icon('image', 28)}</span>
-              <h2>把照片拖到这里</h2>
-              <p class="muted">或点击选择 · JPG / PNG / WEBP</p>
-              <button class="primary" type="button" data-pick>${icon('upload', 16)}选择图片</button>
-              <ul class="tips">
-                <li><span class="dot"></span>有前后景层次的照片效果最好：人和背景、街景、桌上的物件</li>
-                <li><span class="dot gray"></span>正面平拍的墙面、文档、店招几乎没有深度，出不来视差</li>
-              </ul>
-            </div>
+              <div class="panel steps">
+                <h2>怎么生成</h2>
+                <ol>
+                  <li><b>1</b><div><strong>估计相机视野</strong><small>MoGe-2 从照片推算 FOV，静止时与原图对齐</small></div></li>
+                  <li><b>2</b><div><strong>重建 3D 高斯</strong><small>SHARP 一次前馈得到约 117 万个高斯，含被遮挡部分</small></div></li>
+                  <li><b>3</b><div><strong>运镜与导出</strong><small>9 种预设运镜，按周期录制，首尾无缝</small></div></li>
+                </ol>
+                <p class="footnote">无 NVIDIA 显卡或服务未启动时，自动改用浏览器内 Depth Anything + LDI。</p>
+              </div>
 
-            <div class="panel steps">
-              <h2>怎么生成</h2>
-              <ol>
-                <li><b>1</b><div><strong>估计相机视野</strong><small>MoGe-2 从照片推算 FOV，静止时画面与原图对齐</small></div></li>
-                <li><b>2</b><div><strong>重建 3D 高斯</strong><small>SHARP 一次前馈得到约 117 万个高斯，含被遮挡的部分</small></div></li>
-                <li><b>3</b><div><strong>运镜与导出</strong><small>9 种预设运镜，按周期录制，首尾无缝衔接</small></div></li>
-              </ol>
-              <p class="footnote">没有 NVIDIA 显卡或服务未启动时，自动改用浏览器内的 Depth Anything + LDI，界面会注明原因。</p>
-            </div>
-          </div>
-
-          <div class="section-head">
-            <h2>示例照片</h2>
-            <span class="muted">点一下直接生成 · 来自 Wikimedia Commons</span>
-          </div>
-          <div class="sample-grid" data-samples></div>
-
-          <div class="section-head">
-            <h2>本次生成</h2>
-            <span class="muted">关闭页面后清空</span>
-          </div>
-          <div class="recent-grid" data-recents>
-            <div class="empty compact" data-recent-empty>
-              ${icon('film', 26)}
-              <p>还没有生成过。上传一张照片或点一个示例试试。</p>
-            </div>
+              <div class="panel recents">
+                <div class="panel-heading">
+                  <h3>本次生成</h3>
+                  <span class="muted">关闭页面后清空</span>
+                </div>
+                <div class="recent-grid" data-recents>
+                  <div class="empty compact" data-recent-empty>
+                    ${icon('film', 26)}
+                    <p>还没有生成过。上传一张照片或点一个示例试试。</p>
+                  </div>
+                </div>
+              </div>
+            </aside>
           </div>
         </section>
 

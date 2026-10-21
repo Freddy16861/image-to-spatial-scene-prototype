@@ -66,7 +66,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="image-to-spatial-scene depth service", lifespan=lifespan)
+app = FastAPI(title="Fredepth depth service", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

@@ -31,10 +31,11 @@ import { settings as appSettings, qualityPresets } from '../config/settings.js'
 import { analyzeAndConfigure, probeInputs } from '../depth/analyzeScene.js'
 import { prepareDepth } from '../depth/prepareDepth.js'
 import { LdiScene } from '../scene/LdiScene.js'
+import '../styles.css'
 import './compare.css'
 
 const PIVOT_BLEND = 0.42 // must match ParallaxRig.place()
-const CLEAR = 0x090b10
+const CLEAR = 0xe9edf0 // = --stage, so the canvas reads as part of the light theme
 
 const splatInfo = import.meta.glob('/verification/splats/*.json', { eager: true, import: 'default' })
 const fixtureMeta = import.meta.glob('/verification/fixtures/*/meta.json', { eager: true, import: 'default' })
@@ -259,7 +260,7 @@ function resize() {
   const panes = document.querySelector('.panes')
   const gap = 12
   const maxWidth = (panes.clientWidth - gap) / 2
-  const maxHeight = window.innerHeight - panes.getBoundingClientRect().top - 48
+  const maxHeight = window.innerHeight - panes.getBoundingClientRect().top - 72
   let w = maxWidth
   let h = w / state.aspect
   if (h > maxHeight) {

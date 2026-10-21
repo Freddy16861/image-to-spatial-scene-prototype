@@ -2,7 +2,7 @@
 
 ## Project Name
 
-image-to-spatial-scene-prototype
+Fredepth
 
 ## Goal
 
