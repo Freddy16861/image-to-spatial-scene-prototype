@@ -61,6 +61,10 @@ export const settings = {
   inpainter: 'patchmatch', // 'bfs' | 'patchmatch' | 'lama' — baked once at load
 
   // Pipeline
+  // 'auto': SHARP 3D Gaussians on the local GPU service when it is up, else
+  // the in-browser LDI. 'sharp' / 'ldi' force one; a forced SHARP that cannot
+  // run still falls back to LDI, with the reason shown.
+  renderEngine: 'auto',
   depthModel: 'base', // 'base' | 'small'
   quality: 'high',
   instantPreview: true, // show heuristic depth while the model downloads

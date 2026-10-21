@@ -15,9 +15,59 @@ const isolationHeaders = {
   'Cross-Origin-Embedder-Policy': 'credentialless'
 }
 
+// Dev-only: compare.html posts matched LDI / SHARP frames here so a capture
+// run lands on disk as PNGs (verification/outputs/ldi-vs-sharp/). Never part
+// of a build; paths are confined to that one folder.
+function saveCapturesPlugin() {
+  return {
+    name: 'save-compare-captures',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__save-capture', async (req, res) => {
+        const { mkdir, writeFile } = await import('node:fs/promises')
+        const { join, resolve } = await import('node:path')
+        const root = resolve('verification/outputs/ldi-vs-sharp')
+        const name = new URL(req.url, 'http://x').searchParams.get('name') ?? ''
+        if (req.method !== 'POST' || !/^[\w@.-]+\.png$/.test(name)) {
+          res.statusCode = 400
+          res.end('bad request')
+          return
+        }
+        const chunks = []
+        for await (const chunk of req) chunks.push(chunk)
+        await mkdir(root, { recursive: true })
+        await writeFile(join(root, name), Buffer.concat(chunks))
+        res.end('ok')
+      })
+    }
+  }
+}
+
+// The local GPU service (depth-service, 127.0.0.1:8765) is reached as /gpu/*
+// on the app's own origin. Same-origin keeps it clear of CORS and of the
+// cross-origin isolation above, and the app never hardcodes a port.
+const gpuProxy = {
+  '/gpu': {
+    target: 'http://127.0.0.1:8765',
+    changeOrigin: true,
+    rewrite: (path) => path.replace(/^\/gpu/, '')
+  }
+}
+
 export default {
-  server: { headers: isolationHeaders },
-  preview: { headers: isolationHeaders },
+  plugins: [saveCapturesPlugin()],
+  server: {
+    headers: isolationHeaders,
+    proxy: gpuProxy,
+    // Generated data, not source: ~1GB of splats/fixtures/renders, a Python
+    // venv, and launcher logs. Watching them is pure cost, and a browser
+    // download landing in verification/outputs (a locked .crdownload) crashed
+    // the dev server with EBUSY. They are still SERVED; only HMR ignores them.
+    watch: {
+      ignored: ['**/verification/**', '**/depth-service/**', '**/.local-server/**', '**/.beads/**']
+    }
+  },
+  preview: { headers: isolationHeaders, proxy: gpuProxy },
 
   // onnxruntime-web must NOT be pre-bundled by Vite.
   //

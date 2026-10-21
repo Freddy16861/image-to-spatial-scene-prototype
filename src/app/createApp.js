@@ -10,6 +10,9 @@ import { HeuristicDepthEstimator } from '../depth/HeuristicDepthEstimator.js'
 import { loadUserImage } from '../depth/loadUserImage.js'
 import { FpsMeter } from '../performance/FpsMeter.js'
 import { LdiScene } from '../scene/LdiScene.js'
+import { SplatScene } from '../scene/SplatScene.js'
+import { probeGpuService, requestSplat } from '../gpu/gpuService.js'
+import { resizeImageToCanvas } from '../depth/resizeImageToCanvas.js'
 import { createInterface } from '../ui/createInterface.js'
 import { downloadBlob, isSupported as canRecord, recordLoop } from '../export/recordLoop.js'
 import { CAMERA_PATHS, DEFAULT_CAMERA_PATH, isPresetPath } from '../config/cameraPaths.js'
@@ -26,7 +29,8 @@ const MOTION_AND_DEBUG_KEYS = new Set([
   'backgroundOnly',
   'showDepth',
   'showCutMask',
-  'loopSeconds'
+  'loopSeconds',
+  'renderEngine'
 ])
 
 export function createApp({ root }) {
@@ -62,12 +66,16 @@ export function createApp({ root }) {
   const camera = new THREE.PerspectiveCamera(46, 1, 0.05, 40)
   const rig = new ParallaxRig(camera, ui.canvas)
   const ldi = new LdiScene()
+  // Main path when the local GPU service is up: SHARP 3D Gaussians, rendered
+  // by Spark in the same world, camera and render loop as the LDI.
+  const splat = new SplatScene(renderer)
   const fpsMeter = new FpsMeter()
 
   const heuristicEstimator = new HeuristicDepthEstimator()
   const realEstimator = new DepthAnythingEstimator()
 
   scene.add(ldi.group)
+  scene.add(splat.group)
 
   const state = {
     frame: 0,
@@ -88,6 +96,11 @@ export function createApp({ root }) {
     // wrong costs minutes, guessing "slow" and being wrong costs a slightly
     // more conservative inpainter choice.
     accelerated: false,
+    // Which representation is on screen: 'ldi' or 'sharp'. `fallbackReason`
+    // says why a requested SHARP run ended up on LDI — it is shown, always.
+    engine: 'ldi',
+    fallbackReason: null,
+    gpu: { available: false, reason: '尚未检测' },
     lastTime: performance.now()
   }
 
@@ -119,29 +132,80 @@ export function createApp({ root }) {
     await process(source)
   }
 
-  // Two-stage load. The heuristic estimator returns in ~100ms so the user sees
-  // a spatial scene immediately; the real model replaces it when it arrives.
-  // The first Depth Anything run has to download ~50MB of weights.
+  // Load order:
+  //   1. heuristic LDI preview (~100ms) so something spatial is on screen at once
+  //   2. SHARP on the local GPU service, if it is up and not switched off
+  //   3. otherwise, or if SHARP fails, the in-browser Depth Anything LDI
+  // A fallback is never silent: the reason goes to the status line and HUD.
   async function process(source) {
     const generation = ++state.generation
     state.source = source
+    state.fallbackReason = null
+    splat.clear()
+    setEngine('ldi')
     ui.hideDropzone()
     ui.setMotionBarVisible(true)
 
     const { maxSourceSize } = preset()
+    const wantSharp = settings.renderEngine !== 'ldi'
+    const gpuProbe = wantSharp ? probeGpuService() : null
 
     const warm = realEstimator.isWarm(settings.depthModel)
-
-    if (settings.instantPreview && !warm) {
+    if (settings.instantPreview && (wantSharp || !warm)) {
       ui.setBusy('快速预览中', '正在用启发式深度先渲染一版')
       const preview = await heuristicEstimator.estimate(source, { maxSourceSize })
       if (generation !== state.generation) return
-      // Preview only. The real depth map replaces this within seconds, so
+      // Preview only. The real result replaces this within seconds, so
       // baking the expensive inpainter here is pure waste — it burned ~300s of
       // LaMa on a result that was about to be thrown away.
       adopt(preview, '启发式预览深度', { preview: true })
     }
 
+    if (wantSharp) {
+      state.gpu = await gpuProbe
+      if (generation !== state.generation) return
+      if (state.gpu.available) {
+        try {
+          await runSharp(source, generation, maxSourceSize)
+          return
+        } catch (error) {
+          if (generation !== state.generation) return
+          state.fallbackReason = error.message
+          console.warn('[sharp] 失败，回退 LDI：', error)
+        }
+      } else {
+        state.fallbackReason = state.gpu.reason
+      }
+      console.warn(`[engine] 使用 LDI 回退：${state.fallbackReason}`)
+    }
+
+    await runLdi(source, generation, maxSourceSize, warm)
+  }
+
+  async function runSharp(source, generation, maxSourceSize) {
+    ui.setBusy('生成 3D 高斯（SHARP）', `本机 GPU · ${state.gpu.gpu ?? ''} · 约 5 秒`)
+    const { canvas } = resizeImageToCanvas(source.image, maxSourceSize)
+    const { bytes, info } = await requestSplat(canvas)
+    if (generation !== state.generation) return
+    ui.setBusy('载入 3D 高斯', `${(info.count / 10000).toFixed(0)} 万个 · ${(info.bytes / 1048576).toFixed(0)}MB`)
+    await splat.load(bytes, info)
+    if (generation !== state.generation) {
+      splat.clear()
+      return
+    }
+
+    // SHARP was predicted with this FOV; rendering at any other value would
+    // zoom the reconstruction off the photograph at rest.
+    settings.perspective = info.fovYDegrees
+    ui.syncControls(settings)
+    setEngine('sharp')
+    syncProjection()
+    publishSplatHud()
+    ui.setStatus(`SHARP 3D 高斯 · ${state.source?.label ?? ''}`)
+    ui.setBusy(null)
+  }
+
+  async function runLdi(source, generation, maxSourceSize, warm) {
     ui.setBusy(
       '生成真实深度',
       warm ? '模型已就绪，推理中…' : `首次运行需要下载 ${DEPTH_MODELS[settings.depthModel].approxMb}MB 权重`
@@ -171,6 +235,20 @@ export function createApp({ root }) {
     } finally {
       if (generation === state.generation) ui.setBusy(null)
     }
+  }
+
+  function setEngine(engine) {
+    state.engine = engine
+    ldi.group.visible = engine === 'ldi'
+    splat.group.visible = engine === 'sharp'
+  }
+
+  function sceneMetrics() {
+    // The LDI's hole/cut statistics scale the motion down on risky scenes.
+    // They describe the LDI, not the splat, so SHARP gets the plain headroom.
+    return state.engine === 'sharp'
+      ? { width: splat.info?.width, height: splat.info?.height }
+      : { stats: state.stats, width: state.raw?.width, height: state.raw?.height }
   }
 
   function adopt(raw, label, { preview = false } = {}) {
@@ -220,8 +298,15 @@ export function createApp({ root }) {
       console.log(`[auto] inpainter: ${pick.why}`)
     }
 
+    state.stats = stats
+    if (state.engine === 'sharp') {
+      // The LDI is only a hidden fallback here; do not let it take the HUD.
+      syncProjection()
+      return
+    }
     syncProjection()
-    ui.setStatus(`${state.depthLabel} · ${state.source?.label ?? ''}`)
+    const fallback = state.fallbackReason ? ` · ⚠ 未用 SHARP：${state.fallbackReason}` : ''
+    ui.setStatus(`${state.depthLabel} · ${state.source?.label ?? ''}${fallback}`)
     publishHud(stats)
     // The push-fill preview textures are already in place; a throwaway depth
     // map does not earn a bake.
@@ -239,6 +324,7 @@ export function createApp({ root }) {
       (stats.inpaintError ? ' ⚠' : '')
     stats = { ...stats, inpainter: fillValue, inpaintMs: 0, inpaintError: null }
     ui.setHud([
+      { label: '渲染', value: state.fallbackReason ? 'LDI · ⚠ SHARP 不可用' : 'LDI（浏览器）' },
       { label: '深度', value: state.depthLabel },
       { label: '分辨率', value: `${state.raw.width}×${state.raw.height}` },
       { label: '分层', value: `${stats.layerCount} 层 · 补全带 ${stats.fillRadii.filter(Boolean).join('/')}px` },
@@ -257,6 +343,24 @@ export function createApp({ root }) {
           (stats.inpaintError ? ' ⚠' : '')
       },
       { label: '重建', value: `${Math.round(stats.buildMs)} ms` },
+      { label: 'FPS', value: '—' }
+    ])
+  }
+
+  function publishSplatHud() {
+    const info = splat.info
+    const transferMs = Math.max(0, info.roundTripMs - (info.seconds + info.fovSeconds) * 1000)
+    const fov =
+      info.fovEstimated && Math.abs(info.fovEstimated - info.fovYDegrees) > 0.01
+        ? `${info.fovYDegrees}°（估计 ${info.fovEstimated}°，已夹到 35–75°）`
+        : `${info.fovYDegrees}°（${info.fovSource}）`
+    ui.setHud([
+      { label: '渲染', value: 'SHARP 3D 高斯（本机 GPU）' },
+      { label: 'GPU', value: state.gpu.gpu ?? '—' },
+      { label: '分辨率', value: `${info.width}×${info.height}` },
+      { label: '高斯', value: `${(info.count / 10000).toFixed(0)} 万 · ${(info.bytes / 1048576).toFixed(0)}MB` },
+      { label: 'FOV', value: fov },
+      { label: '推理', value: `SHARP ${info.seconds}s + FOV ${info.fovSeconds}s + 传输 ${Math.round(transferMs)}ms` },
       { label: 'FPS', value: '—' }
     ])
   }
@@ -284,6 +388,7 @@ export function createApp({ root }) {
       .then((stats) => {
         if (generation !== state.generation || bakeId !== state.bake) return
         ui.setBusy(null)
+        if (state.engine !== 'ldi') return
         publishHud(stats)
         if (stats.inpaintError) {
           ui.setStatus(`⚠ ${stats.inpaintError} — 当前显示的是推填预览`)
@@ -296,11 +401,13 @@ export function createApp({ root }) {
   }
 
   function syncProjection() {
+    fitCanvas()
     ui.setLegendVisible(Boolean(settings.showCutMask))
-    const projection = ldi.apply(settings)
+    const projection = state.engine === 'sharp' ? splat.apply(settings) : ldi.apply(settings)
     if (!projection) return
     rig.setProjection(projection)
     rig.fit(sizeAspect(), settings.frameZoom)
+    if (state.engine === 'sharp') splat.fitCamera(camera)
   }
 
   // The canvas is drawn with preserveDrawingBuffer off, so grab it straight
@@ -390,6 +497,7 @@ export function createApp({ root }) {
         if (other !== key) settings[other] = false
       }
       ui.syncControls(settings)
+      if (state.engine === 'sharp') ui.setStatus('调试视图只对 LDI 生效；切到「渲染方式：LDI」再看')
     }
 
     if (key === 'inpainter' && value === 'auto') {
@@ -422,17 +530,43 @@ export function createApp({ root }) {
     syncProjection()
   }
 
+  // The canvas takes the PHOTO's aspect, letterboxed inside the 16:9 stage.
+  //
+  // It used to fill the stage, so a portrait photo was framed with a wide
+  // camera: everything left and right of the photograph was on screen — the
+  // LDI's clamped edge texels as stretched stripes, SHARP's missing data as
+  // ragged black — and the exported loop recorded all of it.
+  function contentAspect() {
+    if (state.engine === 'sharp' && splat.info) return splat.info.width / splat.info.height
+    if (state.raw) return state.raw.width / state.raw.height
+    return null
+  }
+
   function sizeAspect() {
     const rect = ui.stageFrame.getBoundingClientRect()
-    return Math.max(0.1, rect.width / Math.max(1, rect.height))
+    return contentAspect() ?? Math.max(0.1, rect.width / Math.max(1, rect.height))
+  }
+
+  function fitCanvas() {
+    const rect = ui.stageFrame.getBoundingClientRect()
+    const aspect = sizeAspect()
+    let width = rect.width
+    let height = width / aspect
+    if (height > rect.height) {
+      height = rect.height
+      width = height * aspect
+    }
+    width = Math.max(1, Math.floor(width))
+    height = Math.max(1, Math.floor(height))
+    if (ui.canvas.style.width !== `${width}px` || ui.canvas.style.height !== `${height}px`) {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+      renderer.setSize(width, height, false)
+      ui.canvas.style.width = `${width}px`
+      ui.canvas.style.height = `${height}px`
+    }
   }
 
   function resize() {
-    const rect = ui.stageFrame.getBoundingClientRect()
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
-    renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height), false)
-    ui.canvas.style.width = '100%'
-    ui.canvas.style.height = '100%'
     syncProjection()
   }
 
@@ -452,9 +586,15 @@ export function createApp({ root }) {
       const { blob, totalFrames, fps } = await recordLoop({
         canvas: ui.canvas,
         seconds: settings.loopSeconds,
-        renderFrame: (phase) => {
-          rig.setPhase(phase, settings, { stats: state.stats, width: state.raw?.width, height: state.raw?.height })
+        renderFrame: async (phase) => {
+          rig.setPhase(phase, settings, sceneMetrics())
           renderer.render(scene, camera)
+          if (state.engine === 'sharp') {
+            // Spark sorts splats asynchronously. Without waiting, each frame
+            // would be drawn with the depth order of the previous pose.
+            await splat.waitForSort()
+            renderer.render(scene, camera)
+          }
         },
         onProgress: ({ progress }) => {
           ui.setBusy('录制循环', `${CAMERA_PATHS[path].label} · ${settings.loopSeconds}s`)
@@ -485,7 +625,7 @@ export function createApp({ root }) {
     // While recording, the exporter owns the camera and the render loop.
     if (state.recording) return
 
-    rig.update(delta, settings, { stats: state.stats, width: state.raw?.width, height: state.raw?.height })
+    rig.update(delta, settings, sceneMetrics())
     renderer.render(scene, camera)
 
     const fps = fpsMeter.update(delta)
@@ -510,6 +650,7 @@ export function createApp({ root }) {
     window.removeEventListener('resize', resize)
     rig.dispose()
     ldi.dispose()
+    splat.dispose()
     renderer.dispose()
   }
 

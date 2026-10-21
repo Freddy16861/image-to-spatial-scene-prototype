@@ -5,6 +5,17 @@ import { FOV_MAX, FOV_MIN } from '../config/parallaxBudget.js'
 import { createMotionBar } from './createMotionBar.js'
 
 const CONTROLS = [
+  {
+    key: 'renderEngine',
+    label: '渲染方式',
+    type: 'select',
+    cost: 'reload',
+    options: [
+      { value: 'auto', label: '自动（有 GPU 服务用 SHARP）' },
+      { value: 'sharp', label: 'SHARP 3D 高斯（本机 GPU）' },
+      { value: 'ldi', label: 'LDI（浏览器，无需 GPU）' }
+    ]
+  },
   { key: 'depthStrength', label: '立体强度', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
   {
     key: 'perspective',
@@ -112,7 +123,7 @@ export function createInterface(root, settings, handlers) {
     `
     <header class="brand">
       <h1>Image to Spatial Scene</h1>
-      <p class="tagline">单张照片 → 深度 → LDI → 真视差</p>
+      <p class="tagline">单张照片 → 3D 空间 → 真视差</p>
     </header>
 
     <div class="dropzone" data-dropzone>
@@ -127,7 +138,7 @@ export function createInterface(root, settings, handlers) {
           有明确前后景层次的场景效果最好——室内走廊、街景、桌上的物件。<br />
           正面平拍的墙面、店招、文档几乎没有深度可用，出不来视差。
         </p>
-        <small>JPG / PNG / WEBP，全程在本地浏览器推理，图片不会上传</small>
+        <small>JPG / PNG / WEBP · 全程本机推理：有 NVIDIA 显卡时走本地 GPU 服务（SHARP），否则在浏览器里跑；图片不会离开这台电脑</small>
       </div>
     </div>
 

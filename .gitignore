@@ -19,3 +19,22 @@ __pycache__/
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+
+# Generated verification data (~1.5GB). Reproducible from the scripts:
+#   depth-service/fetch_benchmark_photos.py   -> verification/photos/*.jpg
+#   depth-service/export_fixtures.py          -> verification/fixtures/<photo>/
+#   depth-service/export_splats.py            -> verification/splats/
+#   node verification/visual-regression.mjs   -> baseline/ + outputs/
+# The synthetic _selftest fixture and its baseline stay tracked: they are tiny
+# and the regression tooling tests itself against them.
+verification/photos/*.jpg
+verification/splats/
+verification/fixtures/*
+!verification/fixtures/README.md
+!verification/fixtures/_selftest/
+verification/baseline/*
+!verification/baseline/_selftest.json
+!verification/baseline/_selftest/
+verification/outputs/*
+!verification/outputs/_selftest/
+verification/outputs/_selftest/metrics.json

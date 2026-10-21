@@ -1,10 +1,18 @@
 # Image to Spatial Scene
 
-上传一张照片，得到可信的 3D 视差。全程在浏览器本地推理，图片不上传到任何服务。
+上传一张照片，得到可信的 3D 视差。全程在本机推理，图片不会离开这台电脑。
+
+两条渲染路径，自动选择：
 
 ```text
-photo -> monocular depth -> conditioned disparity -> two-layer LDI -> true perspective unprojection -> parallax
+主路径（有 NVIDIA 显卡 + 本地 GPU 服务）
+photo -> 本地服务：MoGe-2 估计 FOV -> SHARP 单图 3D 高斯 -> 浏览器 Spark 渲染 -> 预设运镜 / 录制循环
+
+回退（没有 GPU 服务，或 SHARP 失败）
+photo -> 浏览器 Depth Anything -> 条件化 -> N 层 LDI + 补全 -> 透视反投影 -> 预设运镜 / 录制循环
 ```
+
+两条路径共用同一个相机系统（`ParallaxRig`）、运镜预设和循环录制。回退从不静默：HUD 第一行写明当前渲染方式，状态栏写明没用上 SHARP 的原因。为什么换成 SHARP，见 [第 1 步](docs/深度模型对比-第1步.md) 和 [第 2 步](docs/LDI-vs-SHARP-第2步.md)。
 
 状态：
 
@@ -14,14 +22,25 @@ pending-validation
 
 ## 运行
 
+首次准备：
+
 ```bash
 npm install
-npm run dev
+cd depth-service && uv sync
 ```
 
-打开 Vite 打印的地址。首次使用真实深度需要下载约 50MB 的模型权重，之后走浏览器缓存。
+之后双击根目录 **`start-server.bat`**：后台启动前端（Vite，`http://127.0.0.1:5180/`）和本地 GPU 服务（`http://127.0.0.1:8765/`，前端经 `/gpu` 代理访问），两者都就绪后自动打开浏览器。重复双击会复用已在运行的进程。双击 **`stop-server.bat`** 停止，只结束本项目启动的进程。日志在 `.local-server/`。
 
-## 它怎么工作
+- GPU 服务启动后在后台预热 MoGe-2 + SHARP（约 30 秒、常驻约 5GB 显存），之后每张图约 5–7 秒出结果。SHARP 权重 2.6GB，首次运行自动下载。
+- 只启动前端（`npm run dev`）也能用：探测不到 GPU 服务时自动走浏览器 LDI。
+- 「高级设置 → 渲染方式」可以强制选 SHARP 或 LDI。LDI 的调试视图（深度图、分层、裁切 mask）只在 LDI 下生效。
+- **许可**：SHARP 与 Depth Pro 的权重是 Apple 研究许可，**仅限非商用**。商用请把渲染方式固定为 LDI 并使用 Depth Anything V2 Small（Apache-2.0）。
+
+**LDI vs SHARP 对比页**：`http://127.0.0.1:5180/compare.html`。左边是本项目的 LDI 管线，右边是 SHARP 单图 3D 高斯（Spark 渲染），共用同一个相机。需要先生成 splat：`cd depth-service && .venv/Scripts/python export_splats.py`。结论见 [docs/LDI-vs-SHARP-第2步.md](docs/LDI-vs-SHARP-第2步.md)。
+
+## LDI 回退路径怎么工作
+
+以下描述的是早期双层版本，当前 LDI 架构以 [docs/项目架构总览.md](docs/项目架构总览.md) 为准。
 
 1. **深度**：Depth Anything V2 Small，通过 Transformers.js 在浏览器里跑（WebGPU 优先，wasm 兜底）。输出是相对逆深度。
 2. **条件化**：百分位归一化 + 可分离双边滤波。去噪声，保边缘。
@@ -71,7 +90,12 @@ docs/V2_CHANGES.md             v1 为什么效果差，v2 改了什么
 
 ```bash
 node verification/verify-pipeline.mjs
+node verification/visual-regression.mjs        # 真实照片 × 深度模型
+node verification/compare-depth-models.mjs     # 模型对比表 + HTML 对比页
+node verification/capture-ldi-vs-sharp.mjs     # 无头 Chrome 抓 LDI vs SHARP 对比图
 ```
+
+> 本 README 的「它怎么工作」「结构」两节描述的是早期双层版本；当前架构以 [docs/项目架构总览.md](docs/项目架构总览.md) 为准。
 
 检查深度边缘保留、噪声去除、背景层侵蚀与重绘、三角形裁切范围、反投影恒等性，以及补全带是否覆盖最坏情况的遮挡间隙。
 

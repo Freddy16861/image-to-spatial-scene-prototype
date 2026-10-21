@@ -12,7 +12,8 @@
 // captureStream(0) plus explicit requestFrame() is used rather than
 // captureStream(fps): the latter samples whatever the compositor happens to
 // have at each tick, which drops and duplicates frames under load and breaks
-// the loop. Explicit frames make the output independent of render speed.
+// the loop. Explicit frames make the CONTENT independent of render speed; the
+// TIMING still needs pacing, see below.
 
 const MIME_CANDIDATES = [
   'video/webm;codecs=vp9',
@@ -60,11 +61,23 @@ export async function recordLoop({
 
   recorder.start()
 
+  // MediaRecorder stamps each requested frame with WALL-CLOCK time. Frames
+  // pushed faster than real time therefore play back too fast: an "8s" loop
+  // measured 5.35s with 222 of 240 frames (the encoder also drops frames that
+  // arrive in bursts). Each frame is released at its own slot instead, so the
+  // file runs at the loop's real length. A frame that renders slower than its
+  // slot is late, never early — the video can only stretch, not speed up.
+  const frameMs = 1000 / fps
+  const startedAt = performance.now()
+
   try {
     for (let frame = 0; frame < totalFrames; frame += 1) {
       // Exactly one period. Never reaches 1, so the loop does not repeat a
       // frame at the join.
-      renderFrame(frame / totalFrames)
+      // May be async: a splat renderer has to wait for its depth sort.
+      await renderFrame(frame / totalFrames)
+      const wait = startedAt + frame * frameMs - performance.now()
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
       track.requestFrame()
       onProgress?.({ progress: (frame + 1) / totalFrames, frame, totalFrames })
       await nextTick()

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LDI vs SHARP</title>
+  </head>
+  <body>
+    <header class="bar">
+      <strong>LDI vs SHARP</strong>
+      <label>照片 <select data-photo></select></label>
+      <label>LDI 深度 <select data-depth></select></label>
+      <label>运镜 <select data-path></select></label>
+      <button data-play>暂停</button>
+      <label class="grow">相位 <input data-phase type="range" min="0" max="1" step="0.001" value="0" /></label>
+      <label>幅度 <input data-amp type="range" min="1" max="3" step="0.25" value="1" /> <span data-amp-value>1×</span></label>
+      <label title="应用默认会按 LDI 场景的洞/裁切风险缩小运镜幅度"><input data-safe type="checkbox" checked /> LDI 风险自适应</label>
+    </header>
+    <nav class="views">
+      静态视角（与 visual-regression 相同）：
+      <button data-view="reference">参考</button>
+      <button data-view="left">左</button>
+      <button data-view="right">右</button>
+      <button data-view="up">上</button>
+      <button data-view="dolly">推近</button>
+      <button data-view="">回到运镜</button>
+    </nav>
+    <main class="panes">
+      <figure><canvas data-ldi></canvas><figcaption data-ldi-caption>LDI</figcaption></figure>
+      <figure><canvas data-splat></canvas><figcaption data-splat-caption>SHARP</figcaption></figure>
+    </main>
+    <p class="status" data-status>加载中…</p>
+    <script type="module" src="/src/compare/main.js"></script>
+  </body>
+</html>

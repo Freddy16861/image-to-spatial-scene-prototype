@@ -1,0 +1,171 @@
+{
+  "portrait": {
+    "file": "portrait.jpg",
+    "title": "File:Portrait of a young woman wearing a gray balaclava.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Portrait_of_a_young_woman_wearing_a_gray_balaclava.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Basile Morin",
+    "originalSize": [
+      3124,
+      3124
+    ],
+    "purpose": "人像近景：头发/织物软边，前景占画面大头 → 大面积遮挡补全"
+  },
+  "living-room": {
+    "file": "living-room.jpg",
+    "title": "File:Living room of a typical rural house in northeast Brazil.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Living_room_of_a_typical_rural_house_in_northeast_Brazil.jpg",
+    "license": "CC0",
+    "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "artist": "Wilfredor",
+    "originalSize": [
+      5619,
+      3834
+    ],
+    "purpose": "室内：平整墙面与家具轮廓，测缓坡误裁与家具边缘"
+  },
+  "street": {
+    "file": "street.jpg",
+    "title": "File:Cape Town (ZA), Wale Street -- 2024 -- 3544.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Cape_Town_(ZA),_Wale_Street_--_2024_--_3544.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Dietmar Rabich",
+    "originalSize": [
+      6720,
+      3780
+    ],
+    "purpose": "街景：长纵深透视 + 行人与车辆轮廓"
+  },
+  "night-street": {
+    "file": "night-street.jpg",
+    "title": "File:Copenhagen, Kødbyen by night, September 2022.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Copenhagen,_K%C3%B8dbyen_by_night,_September_2022.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Terragio67",
+    "originalSize": [
+      5806,
+      4000
+    ],
+    "purpose": "夜景：大面积暗区 —— 「暗 = 远」偏差的主战场"
+  },
+  "octopus": {
+    "file": "octopus.jpg",
+    "title": "File:Octopus vulgaris 03.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Octopus_vulgaris_03.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "H. Zell",
+    "originalSize": [
+      4752,
+      3168
+    ],
+    "purpose": "章鱼：暗色眼睛 / 吸盘被读成远景（P10 原始病例同类）"
+  },
+  "strawberries": {
+    "file": "strawberries.jpg",
+    "title": "File:Organic-strawberries Canada.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Organic-strawberries_Canada.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Marc-Lautenbacher",
+    "originalSize": [
+      3744,
+      5616
+    ],
+    "purpose": "草莓：阴影边缘被划进背景层 → 补全带红描边（P10 同类）"
+  },
+  "cat": {
+    "file": "cat.jpg",
+    "title": "File:Domestic Cat Face Shot.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Domestic_Cat_Face_Shot.jpg",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "artist": "Augustus Binu : flickr",
+    "originalSize": [
+      2250,
+      1500
+    ],
+    "purpose": "猫脸特写：毛发软边 + 胡须细结构"
+  },
+  "kitchen": {
+    "file": "kitchen.jpg",
+    "title": "File:Grandmother preparing food inside traditional kitchen (edited).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Grandmother_preparing_food_inside_traditional_kitchen_(edited).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Original:  Mithun Kunwar\nDerivative work:  Radomianin",
+    "originalSize": [
+      5827,
+      4160
+    ],
+    "purpose": "暗室内 + 人物：低照度、多深度层交错"
+  },
+  "forest-path": {
+    "file": "forest-path.jpg",
+    "title": "File:Goldbach, forest path at Gartenberg.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Goldbach,_forest_path_at_Gartenberg.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "KaiBorgeest",
+    "originalSize": [
+      6000,
+      4000
+    ],
+    "purpose": "林间小路：树干细结构、叶片高频纹理、天空空洞"
+  },
+  "bicycle": {
+    "file": "bicycle.jpg",
+    "title": "File:Parked bicycle with graffitied building facade and doors in Amsterdam.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Parked_bicycle_with_graffitied_building_facade_and_doors_in_Amsterdam.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Basile Morin",
+    "originalSize": [
+      5181,
+      3911
+    ],
+    "purpose": "自行车：辐条/车架细结构贴着平墙，墙面涂鸦测纹理拷贝"
+  },
+  "supermarket": {
+    "file": "supermarket.jpg",
+    "title": "File:Metro (supermarket) 02.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Metro_(supermarket)_02.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Wilfredor",
+    "originalSize": [
+      4000,
+      3000
+    ],
+    "purpose": "超市货架：繁杂场景中大量小深度跳变（P3b/P3c 同类）"
+  },
+  "girl-dog": {
+    "file": "girl-dog.jpg",
+    "title": "File:Human–canine friendship - girl hugging her dog tightly at golden hour in Laos.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Human%E2%80%93canine_friendship_-_girl_hugging_her_dog_tightly_at_golden_hour_in_Laos.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Basile Morin",
+    "originalSize": [
+      3831,
+      5746
+    ],
+    "purpose": "人 + 狗逆光：竖幅、强逆光暗部、毛发"
+  },
+  "flower-macro": {
+    "file": "flower-macro.jpg",
+    "title": "File:Passiflora caerulea (makro close-up).jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Passiflora_caerulea_(makro_close-up).jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "artist": "Petar Milošević",
+    "originalSize": [
+      4565,
+      3245
+    ],
+    "purpose": "微距花：浅景深虚化背景，测失焦区深度与花丝细结构"
+  }
+}

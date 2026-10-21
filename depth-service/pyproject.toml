@@ -1,0 +1,34 @@
+[project]
+name = "depth-service"
+version = "0.1.0"
+description = "Local GPU depth estimation for image-to-spatial-scene (Depth Anything V2 / MoGe-2 / Depth Pro)"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+  # RTX 50xx (Blackwell, sm_120) needs CUDA 12.8+ builds. cu130 matches the index MoGe itself pins.
+  "torch>=2.7",
+  "torchvision>=0.22",
+  "transformers>=4.56",
+  "accelerate",
+  "huggingface_hub",
+  "numpy",
+  "pillow",
+  "fastapi",
+  "uvicorn",
+  "python-multipart",
+  "moge @ git+https://github.com/microsoft/MoGe.git",
+  # SHARP single-image 3DGS. Code: Apple sample licence; WEIGHTS: Apple ML Research
+  # licence, research / non-commercial only.
+  "sharp @ git+https://github.com/apple/ml-sharp.git",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true

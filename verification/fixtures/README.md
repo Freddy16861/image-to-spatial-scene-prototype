@@ -47,3 +47,13 @@ verification/fixtures/octopus/
 唯一一个**合成**的 fixture，由 `make-selftest-fixture.mjs` 生成，用来验证工具链本身（fixture 读写、CPU 光栅化、反投影恒等性、指标、基线往返）。它的深度也是手写的，所以**和 verify-pipeline 有同样的盲区，不能当真实样本用**。
 
 它存在的意义是：真实照片跑挂时，你能立刻分清是照片的问题还是套件的问题。
+
+## 多模型深度变体
+
+同一张照片可以带多份深度：`depth-<模型>.f32`（由 `depth-service/export_fixtures.py` 或 `verification/export-browser-depth.mjs` 写入）。`lib/fixtures.mjs` 把每份展开成独立的 fixture `<名字>@<模型>`，基线与输出都按这个全名存放。
+
+```bash
+node verification/visual-regression.mjs octopus        # 这张图的全部深度变体
+node verification/visual-regression.mjs @moge2         # 某个模型的全部图
+node verification/compare-depth-models.mjs             # 汇总表 + outputs/depth-comparison.html
+```

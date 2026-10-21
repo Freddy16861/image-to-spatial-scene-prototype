@@ -10,9 +10,11 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.2.0",
+    "@sparkjsdev/spark": "^2.3.1",
     "lil-gui": "^0.20.0",
     "onnxruntime-web": "^1.20.1",
     "pngjs": "^7.0.0",
+    "puppeteer-core": "^25.12.0",
     "three": "^0.185.1",
     "vite": "^7.0.0"
   }

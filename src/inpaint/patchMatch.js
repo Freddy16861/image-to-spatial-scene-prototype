@@ -31,7 +31,12 @@ export const patchMatchInpainter = {
   }
 }
 
-export async function inpaintPatchMatch(pixels, hole, width, height, onProgress) {
+// `options.random` replaces Math.random. The app leaves it alone; the
+// regression suite passes a seeded generator, because a run-to-run difference
+// in the fill is indistinguishable from a real regression in the metrics
+// (contamination drifted 25.5 -> 21.3 on an identical bicycle input).
+export async function inpaintPatchMatch(pixels, hole, width, height, onProgress, options = {}) {
+  const random = options.random ?? Math.random
   let holeCount = 0
   for (let i = 0; i < hole.length; i += 1) holeCount += hole[i]
   if (holeCount === 0) return Uint8ClampedArray.from(pixels)
@@ -65,7 +70,7 @@ export async function inpaintPatchMatch(pixels, hole, width, height, onProgress)
     if (sources.count === 0) continue
 
     for (let pass = 0; pass < EM_PASSES; pass += 1) {
-      estimate = await solveLevel(estimate, rgb, mask, sources, w, h)
+      estimate = await solveLevel(estimate, rgb, mask, sources, w, h, random)
       onProgress?.({
         stage: 'patchmatch',
         progress: (pyramid.length - level - 1 + (pass + 1) / EM_PASSES) / pyramid.length
@@ -86,7 +91,7 @@ export async function inpaintPatchMatch(pixels, hole, width, height, onProgress)
 
 // ---------------------------------------------------------------------------
 
-async function solveLevel(estimate, rgb, mask, sources, width, height) {
+async function solveLevel(estimate, rgb, mask, sources, width, height, random) {
   const targets = []
   for (let i = 0; i < width * height; i += 1) if (mask[i]) targets.push(i)
 
@@ -97,7 +102,7 @@ async function solveLevel(estimate, rgb, mask, sources, width, height) {
 
   // Random initialisation over valid patch centres.
   for (let t = 0; t < targets.length; t += 1) {
-    const pick = sources.list[(Math.random() * sources.count) | 0]
+    const pick = sources.list[(random() * sources.count) | 0]
     nnf[t * 2] = pick % width
     nnf[t * 2 + 1] = (pick / width) | 0
     cost[t] = patchDistance(
@@ -145,8 +150,8 @@ async function solveLevel(estimate, rgb, mask, sources, width, height) {
       // Random search, halving the radius each step.
       let radius = Math.max(width, height)
       while (radius > 1) {
-        const cx = nnf[t * 2] + ((Math.random() * 2 - 1) * radius) | 0
-        const cy = nnf[t * 2 + 1] + ((Math.random() * 2 - 1) * radius) | 0
+        const cx = nnf[t * 2] + ((random() * 2 - 1) * radius) | 0
+        const cy = nnf[t * 2 + 1] + ((random() * 2 - 1) * radius) | 0
         radius = (radius / 2) | 0
         if (cx < 0 || cy < 0 || cx >= width || cy >= height) continue
         if (!sources.valid[cy * width + cx]) continue

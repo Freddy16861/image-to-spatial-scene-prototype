@@ -2,7 +2,8 @@
 //
 //   node verification/visual-regression.mjs            # compare against baseline
 //   node verification/visual-regression.mjs --update   # accept current as baseline
-//   node verification/visual-regression.mjs octopus    # one fixture only
+//   node verification/visual-regression.mjs octopus    # one photo (all depth variants)
+//   node verification/visual-regression.mjs @moge2     # one depth model across all photos
 //
 // ---------------------------------------------------------------------------
 // What this is for, and why verify-pipeline.mjs is not enough
@@ -23,7 +24,7 @@
 // behaves; this one notices when something else moved.
 
 import { join } from 'node:path'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { prepareDepth } from '../src/depth/prepareDepth.js'
 import { repairDepthIslands } from '../src/depth/repairDepthIslands.js'
@@ -54,7 +55,7 @@ const only = args.filter((a) => !a.startsWith('--'))
 // Tolerances. A regression suite with zero tolerance on floating point is a
 // suite people learn to ignore, and one with loose tolerance catches nothing.
 // These are set just above the run-to-run noise of the pipeline (which is
-// deterministic apart from PatchMatch's seeded search) and well below the size
+// deterministic: PatchMatch gets a generator seeded by fixture name) and well below the size
 // of every real defect this project has shipped.
 const TOLERANCE = {
   // Mean, not max: the grid samples uv at vertices and interpolates between
@@ -115,12 +116,17 @@ function maxAbsDiff(a, b) {
 // This is the 露底 defect that overscanFor() exists to prevent, and nothing was
 // watching for its return. It must be exactly zero at every camera position the
 // rig can reach; anything else means the sheet is smaller than the view.
-function backgroundLeak(pixels, background) {
+//
+// Counted from the depth buffer, not by matching the clear colour. The colour
+// test was a false alarm on real photographs: dark scenes contain pixels that
+// are exactly RGB(16,16,20) (bicycle has 7 in the source photo itself), and
+// they were reported as uncovered at every view, the reference view included.
+// A pixel no triangle reached still has depth Infinity — that cannot collide
+// with anything in the photo.
+function backgroundLeak(depthBuffer) {
   let leak = 0
-  for (let i = 0; i < pixels.length; i += 4) {
-    if (pixels[i] === background[0] && pixels[i + 1] === background[1] && pixels[i + 2] === background[2]) {
-      leak += 1
-    }
+  for (let i = 0; i < depthBuffer.length; i += 1) {
+    if (depthBuffer[i] === Infinity) leak += 1
   }
   return leak
 }
@@ -223,7 +229,9 @@ async function runFixture(fixture) {
     if (!layer.hole || layer.holePixels === 0) continue
     const original = layer.pixels
     const preview = pushFill(original, layer.fillMask ?? layer.hole, width, height, { softenRadius: 2 })
-    const filled = await inpaintPatchMatch(preview, layer.band, width, height)
+    const filled = await inpaintPatchMatch(preview, layer.band, width, height, undefined, {
+      random: seededRandom(`${name}:${layers.indexOf(layer)}`)
+    })
     contamination = Math.max(
       contamination,
       bandContamination(filled, rgba, layer.band, layer.fillMask ?? layer.hole, width, height)
@@ -371,7 +379,7 @@ async function runFixture(fixture) {
       pivotZ: zNear
     })
     const CLEAR = [16, 16, 20]
-    const { pixels } = rasterize(renderLayers, {
+    const { pixels, depthBuffer } = rasterize(renderLayers, {
       width,
       height,
       invNear: 1 / zNear,
@@ -383,7 +391,7 @@ async function runFixture(fixture) {
     })
     writePng(join(outputDir, `${view.id}.png`), pixels, width, height)
 
-    const leak = backgroundLeak(pixels, CLEAR)
+    const leak = backgroundLeak(depthBuffer)
     metrics.leak = (metrics.leak ?? 0) + leak
     if (leak > 0) verdict(false, `${view.id} 视角画框露底`, `${leak}px 没有被面片盖住`)
 
@@ -435,15 +443,37 @@ async function runFixture(fixture) {
     writeBaseline(name, metrics)
     note(update ? '基线已更新' : '基线已创建')
   }
+  // Always, baseline or not: compare-depth-models.mjs reads this run's numbers.
+  writeFileSync(join(outputDir, 'metrics.json'), `${JSON.stringify(metrics, null, 2)}\n`)
 
   return metrics
+}
+
+// mulberry32 seeded from the fixture name: same fixture, same fill, every run.
+function seededRandom(key) {
+  let state = 2166136261
+  for (let i = 0; i < key.length; i += 1) state = Math.imul(state ^ key.charCodeAt(i), 16777619)
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
 }
 
 function round(value) {
   return Math.round(value * 1000) / 1000
 }
 
-const names = listFixtures().filter((name) => only.length === 0 || only.includes(name))
+// `octopus` selects every depth variant of that photo, `@moge2` selects one
+// model across all photos, `octopus@moge2` selects exactly one.
+const names = listFixtures().filter(
+  (name) =>
+    only.length === 0 ||
+    only.includes(name) ||
+    only.includes(name.split('@')[0]) ||
+    only.some((o) => o.startsWith('@') && name.endsWith(o))
+)
 
 if (names.length === 0) {
   console.log('\n没有 fixture。')

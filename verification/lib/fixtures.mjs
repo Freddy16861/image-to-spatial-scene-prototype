@@ -23,23 +23,36 @@ export const FIXTURE_ROOT = join(here, '..', 'fixtures')
 export const BASELINE_ROOT = join(here, '..', 'baseline')
 export const OUTPUT_ROOT = join(here, '..', 'outputs')
 
+// A fixture directory may also hold depth-<model>.f32 files: the same photo
+// with depth from several models (depth-service/export_fixtures.py writes
+// them). Each one is listed as its own fixture `<dir>@<model>`, so the suite
+// runs the identical pipeline per model and the only variable is the depth.
+// Baselines and outputs are keyed by that full name.
 export function listFixtures() {
   if (!existsSync(FIXTURE_ROOT)) return []
-  return readdirSync(FIXTURE_ROOT, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory() && existsSync(join(FIXTURE_ROOT, entry.name, 'meta.json')))
-    .map((entry) => entry.name)
-    .sort()
+  const names = []
+  for (const entry of readdirSync(FIXTURE_ROOT, { withFileTypes: true })) {
+    const dir = join(FIXTURE_ROOT, entry.name)
+    if (!entry.isDirectory() || !existsSync(join(dir, 'meta.json'))) continue
+    if (existsSync(join(dir, 'depth.f32'))) names.push(entry.name)
+    for (const file of readdirSync(dir)) {
+      const match = /^depth-(.+)\.f32$/.exec(file)
+      if (match) names.push(`${entry.name}@${match[1]}`)
+    }
+  }
+  return names.sort()
 }
 
 export function loadFixture(name) {
-  const dir = join(FIXTURE_ROOT, name)
+  const [folder, variant] = name.split('@')
+  const dir = join(FIXTURE_ROOT, folder)
   const meta = JSON.parse(readFileSync(join(dir, 'meta.json'), 'utf8'))
   const png = PNG.sync.read(readFileSync(join(dir, 'photo.png')))
   if (png.width !== meta.width || png.height !== meta.height) {
     throw new Error(`${name}: meta.json 说 ${meta.width}x${meta.height}，photo.png 是 ${png.width}x${png.height}`)
   }
 
-  const raw = readFileSync(join(dir, 'depth.f32'))
+  const raw = readFileSync(join(dir, variant ? `depth-${variant}.f32` : 'depth.f32'))
   const expected = meta.width * meta.height * 4
   if (raw.byteLength !== expected) {
     throw new Error(`${name}: depth.f32 应为 ${expected} 字节，实际 ${raw.byteLength}`)
@@ -48,6 +61,7 @@ export function loadFixture(name) {
 
   return {
     name,
+    variant: variant ?? null,
     meta,
     width: meta.width,
     height: meta.height,

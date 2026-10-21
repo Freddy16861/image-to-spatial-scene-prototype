@@ -1,0 +1,23 @@
+{
+  "name": "image-to-spatial-scene",
+  "frontendUrl": "http://127.0.0.1:5180/",
+  "requiredFiles": ["index.html", "node_modules/vite/bin/vite.js", "depth-service/.venv/Scripts/python.exe", "depth-service/depth_service/server.py"],
+  "services": [
+    {
+      "id": "depth",
+      "command": "{root}/depth-service/.venv/Scripts/python.exe",
+      "arguments": ["-m", "uvicorn", "depth_service.server:app", "--app-dir", "{root}/depth-service", "--host", "127.0.0.1", "--port", "8765"],
+      "port": 8765,
+      "url": "http://127.0.0.1:8765/health",
+      "marker": "\"ok\":true"
+    },
+    {
+      "id": "web",
+      "command": "node",
+      "arguments": ["{root}/node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", "5180", "--strictPort"],
+      "port": 5180,
+      "url": "http://127.0.0.1:5180/",
+      "marker": "Image to Spatial Scene"
+    }
+  ]
+}
