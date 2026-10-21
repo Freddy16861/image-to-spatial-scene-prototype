@@ -17,9 +17,12 @@ import { createInterface } from '../ui/createInterface.js'
 import { downloadBlob, isSupported as canRecord, recordLoop } from '../export/recordLoop.js'
 import { CAMERA_PATHS, DEFAULT_CAMERA_PATH, isPresetPath } from '../config/cameraPaths.js'
 
-// No sample is auto-loaded any more: the first screen is the upload state, so
-// the pipeline only ever runs on an image the user actually chose.
-const SAMPLE_URL = '/samples/supermarket.jpg'
+// No sample is auto-loaded: the pipeline only runs on an image the user chose,
+// either an upload or one of the home page samples (src/config/samples.js).
+
+// How often the sidebar re-checks the GPU service. Cheap (one small GET), and
+// it is how "预热中" turns into "就绪" without a reload.
+const GPU_POLL_MS = 8000
 
 const MOTION_AND_DEBUG_KEYS = new Set([
   'motionMode',
@@ -36,7 +39,8 @@ const MOTION_AND_DEBUG_KEYS = new Set([
 export function createApp({ root }) {
   const ui = createInterface(root, settings, {
     onFile: (file) => loadFile(file),
-    onSample: () => loadSample(),
+    onSample: (sample) => loadSample(sample),
+    onLayout: () => resize(),
     onRecenter: () => rig.reset(),
     onScreenshot: () => saveScreenshot(),
     onExportFixture: () => exportFixture(),
@@ -60,7 +64,9 @@ export function createApp({ root }) {
   // No tone mapping: at rest the render must be the photograph, not a graded
   // version of it.
   renderer.toneMapping = THREE.NoToneMapping
-  renderer.setClearColor(0x090b10, 1)
+  // Same as --stage in styles.css, so any sliver the camera reveals past the
+  // photo reads as the letterbox, not as a black hole.
+  renderer.setClearColor(0xe9edf0, 1)
 
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(46, 1, 0.05, 40)
@@ -101,6 +107,10 @@ export function createApp({ root }) {
     engine: 'ldi',
     fallbackReason: null,
     gpu: { available: false, reason: '尚未检测' },
+    // This session's results, for the home page.
+    processStartedAt: 0,
+    recents: new Set(),
+    readyTimes: [],
     lastTime: performance.now()
   }
 
@@ -127,9 +137,48 @@ export function createApp({ root }) {
     }
   }
 
-  async function loadSample() {
-    const source = await loadImageUrl(SAMPLE_URL, 'supermarket.jpg')
-    await process(source)
+  async function loadSample(sample) {
+    try {
+      const source = await loadImageUrl(`/samples/${sample.file}`, sample.title)
+      await process(source)
+    } catch (error) {
+      ui.setBusy('无法加载示例', error.message)
+      setTimeout(() => ui.setBusy(null), 2400)
+    }
+  }
+
+  async function refreshGpuStatus() {
+    if (settings.renderEngine === 'ldi') {
+      ui.setGpuStatus({ state: 'down', detail: '已在高级设置里选择 LDI（浏览器）' })
+      return
+    }
+    const gpu = await probeGpuService()
+    const warmup = gpu.warmup?.state
+    if (!gpu.available) {
+      ui.setGpuStatus({ state: 'down', gpu: gpu.gpu, detail: gpu.reason })
+    } else if (warmup && warmup !== 'ready' && warmup !== 'failed') {
+      ui.setGpuStatus({ state: 'warming', gpu: gpu.gpu, detail: '首次加载模型约 30 秒' })
+    } else {
+      ui.setGpuStatus({ state: 'ready', gpu: gpu.gpu, detail: `${gpu.gpu} · 图片只在这台电脑上处理` })
+    }
+  }
+
+  // Called once per photo, when it first becomes interactive with its real
+  // representation — not for the instant preview.
+  function recordResult(source, engine) {
+    const seconds = (performance.now() - state.processStartedAt) / 1000
+    state.readyTimes.push(seconds)
+    const averageSeconds = state.readyTimes.reduce((a, b) => a + b, 0) / state.readyTimes.length
+    ui.setSessionStats({ count: state.readyTimes.length, averageSeconds })
+    if (state.recents.has(source)) return
+    state.recents.add(source)
+    ui.addRecent({
+      thumbnail: thumbnailOf(source.image),
+      label: source.label,
+      engine,
+      seconds,
+      onOpen: () => process(source)
+    })
   }
 
   // Load order:
@@ -141,8 +190,10 @@ export function createApp({ root }) {
     const generation = ++state.generation
     state.source = source
     state.fallbackReason = null
+    state.processStartedAt = performance.now()
     splat.clear()
     setEngine('ldi')
+    ui.setTitle(source.label ?? '预览')
     ui.hideDropzone()
     ui.setMotionBarVisible(true)
 
@@ -203,6 +254,7 @@ export function createApp({ root }) {
     publishSplatHud()
     ui.setStatus(`SHARP 3D 高斯 · ${state.source?.label ?? ''}`)
     ui.setBusy(null)
+    recordResult(source, 'SHARP')
   }
 
   async function runLdi(source, generation, maxSourceSize, warm) {
@@ -225,6 +277,7 @@ export function createApp({ root }) {
         ? `⚠ ${real.modelStatus}（${DEPTH_MODELS[real.requestedModel].label} 加载失败）`
         : real.modelStatus
       adopt(real, label)
+      recordResult(source, 'LDI')
     } catch (error) {
       if (generation !== state.generation) return
       if (!state.raw) {
@@ -491,6 +544,7 @@ export function createApp({ root }) {
 
   function applySetting(key, value, cost) {
     settings[key] = value
+    if (key === 'renderEngine') refreshGpuStatus()
 
     if (value === true && EXCLUSIVE_VIEWS.includes(key)) {
       for (const other of EXCLUSIVE_VIEWS) {
@@ -629,10 +683,7 @@ export function createApp({ root }) {
     renderer.render(scene, camera)
 
     const fps = fpsMeter.update(delta)
-    if (++hudCounter % 30 === 0) {
-      const node = root.querySelector('.hud span:last-child')
-      if (node) node.innerHTML = `<em>FPS</em>${Math.round(fps)}`
-    }
+    if (++hudCounter % 30 === 0) ui.setFps(Math.round(fps))
   }
 
   async function start() {
@@ -643,10 +694,13 @@ export function createApp({ root }) {
     ui.setMotionBarVisible(false)
     animate()
     ui.setStatus('等待上传图片')
+    refreshGpuStatus()
+    state.gpuTimer = setInterval(refreshGpuStatus, GPU_POLL_MS)
   }
 
   function dispose() {
     cancelAnimationFrame(state.frame)
+    clearInterval(state.gpuTimer)
     window.removeEventListener('resize', resize)
     rig.dispose()
     ldi.dispose()
@@ -655,6 +709,15 @@ export function createApp({ root }) {
   }
 
   return { start, dispose }
+}
+
+function thumbnailOf(image) {
+  const canvas = document.createElement('canvas')
+  const scale = 160 / Math.max(image.naturalWidth || image.width, image.naturalHeight || image.height)
+  canvas.width = Math.max(1, Math.round((image.naturalWidth || image.width) * scale))
+  canvas.height = Math.max(1, Math.round((image.naturalHeight || image.height) * scale))
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/jpeg', 0.8)
 }
 
 function loadImageUrl(url, label) {

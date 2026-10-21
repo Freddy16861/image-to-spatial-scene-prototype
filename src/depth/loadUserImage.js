@@ -1,7 +1,7 @@
 export function loadUserImage(file) {
   return new Promise((resolve, reject) => {
     if (!file || !/^image\/(jpe?g|png|webp)$/i.test(file.type)) {
-      reject(new Error('Only JPG, JPEG, PNG, and WEBP images are supported.'))
+      reject(new Error('只支持 JPG、PNG、WEBP 图片'))
       return
     }
 
@@ -20,7 +20,7 @@ export function loadUserImage(file) {
     }
     image.onerror = () => {
       URL.revokeObjectURL(objectUrl)
-      reject(new Error('The selected image could not be loaded.'))
+      reject(new Error('这张图片无法读取，可能已损坏'))
     }
     image.src = objectUrl
   })

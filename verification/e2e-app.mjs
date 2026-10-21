@@ -79,7 +79,9 @@ const input = await page.$('input[data-file]')
 await input.uploadFile(photo)
 
 // Settled = busy overlay gone AND the HUD names an engine other than the preview.
-const hudText = () => page.evaluate(() => document.querySelector('[data-hud]')?.innerText ?? '')
+// The engine row lives in the badge above the info list; keep it in the text.
+const hudText = () =>
+  page.evaluate(() => [document.querySelector('[data-engine-badge]')?.title, document.querySelector('[data-hud]')?.innerText].filter(Boolean).join('\n'))
 let hud = ''
 for (let i = 0; i < 240; i += 1) {
   await new Promise((r) => setTimeout(r, 500))
