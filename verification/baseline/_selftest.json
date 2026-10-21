@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "layerCount": 3,
+    "depthStrength": 0.95,
+    "cutSensitivity": 0.96,
+    "depthSmooth": 0.45
+  },
+  "islands": 1,
+  "islandPixels": 690,
+  "rimPixels": 4739,
+  "triangles": 149606,
+  "dropped": 844,
+  "stretched": 163,
+  "contamination": 4.428,
+  "inpainter": "patchmatch",
+  "views": {},
+  "copyError": 1,
+  "structure": 0.012,
+  "identityMax": 0,
+  "identityMean": 0,
+  "leak": 0,
+  "cutLoss": 1956
+}

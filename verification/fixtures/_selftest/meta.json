@@ -1,0 +1,7 @@
+{
+  "width": 384,
+  "height": 288,
+  "note": "合成自检件，非真实照片。含「暗=远」缺陷：亮头部上的暗色眼睛被写成远景深度。",
+  "capturedWith": "make-selftest-fixture.mjs",
+  "synthetic": true
+}

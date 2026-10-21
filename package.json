@@ -1,0 +1,19 @@
+{
+  "name": "image-to-spatial-scene-prototype",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.2.0",
+    "lil-gui": "^0.20.0",
+    "onnxruntime-web": "^1.20.1",
+    "pngjs": "^7.0.0",
+    "three": "^0.185.1",
+    "vite": "^7.0.0"
+  }
+}

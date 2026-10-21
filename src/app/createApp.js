@@ -1,0 +1,534 @@
+import * as THREE from 'three'
+import { ParallaxRig } from '../camera/ParallaxRig.js'
+import { qualityPresets, settings } from '../config/settings.js'
+import { DEPTH_MODELS, DepthAnythingEstimator } from '../depth/DepthAnythingEstimator.js'
+import { analyzeAndConfigure, chooseInpainter, probeInputs } from '../depth/analyzeScene.js'
+import { isLamaUnavailable, probeAcceleration } from '../inpaint/lama.js'
+import { isMiganUnavailable } from '../inpaint/migan.js'
+import { prepareDepth } from '../depth/prepareDepth.js'
+import { HeuristicDepthEstimator } from '../depth/HeuristicDepthEstimator.js'
+import { loadUserImage } from '../depth/loadUserImage.js'
+import { FpsMeter } from '../performance/FpsMeter.js'
+import { LdiScene } from '../scene/LdiScene.js'
+import { createInterface } from '../ui/createInterface.js'
+import { downloadBlob, isSupported as canRecord, recordLoop } from '../export/recordLoop.js'
+import { CAMERA_PATHS, DEFAULT_CAMERA_PATH, isPresetPath } from '../config/cameraPaths.js'
+
+// No sample is auto-loaded any more: the first screen is the upload state, so
+// the pipeline only ever runs on an image the user actually chose.
+const SAMPLE_URL = '/samples/supermarket.jpg'
+
+const MOTION_AND_DEBUG_KEYS = new Set([
+  'motionMode',
+  'motionAmount',
+  'motionSpeed',
+  'perspective',
+  'backgroundOnly',
+  'showDepth',
+  'showCutMask',
+  'loopSeconds'
+])
+
+export function createApp({ root }) {
+  const ui = createInterface(root, settings, {
+    onFile: (file) => loadFile(file),
+    onSample: () => loadSample(),
+    onRecenter: () => rig.reset(),
+    onScreenshot: () => saveScreenshot(),
+    onExportFixture: () => exportFixture(),
+    onRecord: () => exportLoop(),
+    onRestoreAuto: () => {
+      state.autoConfigure = true
+      ui.setAutoState(true)
+      if (state.raw) adopt(state.raw, state.depthLabel)
+    },
+    onSettingChange: (key, value, cost) => applySetting(key, value, cost)
+  })
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas: ui.canvas,
+    antialias: true,
+    preserveDrawingBuffer: true, // needed for the diagnostic PNG export
+    powerPreference: 'high-performance'
+  })
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  // No tone mapping: at rest the render must be the photograph, not a graded
+  // version of it.
+  renderer.toneMapping = THREE.NoToneMapping
+  renderer.setClearColor(0x090b10, 1)
+
+  const scene = new THREE.Scene()
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.05, 40)
+  const rig = new ParallaxRig(camera, ui.canvas)
+  const ldi = new LdiScene()
+  const fpsMeter = new FpsMeter()
+
+  const heuristicEstimator = new HeuristicDepthEstimator()
+  const realEstimator = new DepthAnythingEstimator()
+
+  scene.add(ldi.group)
+
+  const state = {
+    frame: 0,
+    source: null,
+    raw: null,
+    depthLabel: '—',
+    inferenceMs: 0,
+    generation: 0,
+    bake: 0,
+    stats: null,
+    recording: false,
+    // Every parameter is derived from the depth map until the user touches a
+    // slider; from then on their values win until they press 恢复自动.
+    autoConfigure: true,
+    analysis: null,
+    previewOnly: false,
+    // Assume no GPU until proven otherwise: guessing "accelerated" and being
+    // wrong costs minutes, guessing "slow" and being wrong costs a slightly
+    // more conservative inpainter choice.
+    accelerated: false,
+    lastTime: performance.now()
+  }
+
+  probeAcceleration().then((accelerated) => {
+    state.accelerated = accelerated
+    console.log(`[gpu] WebGPU 加速：${accelerated ? '可用' : '不可用（LaMa 将走 wasm，约 75s/层）'}`)
+  })
+
+  if (!canRecord()) {
+    ui.disableRecording('这个浏览器不支持 MediaRecorder / WebM')
+  }
+
+  function preset() {
+    return qualityPresets[settings.quality] ?? qualityPresets.medium
+  }
+
+  async function loadFile(file) {
+    try {
+      const source = await loadUserImage(file)
+      await process(source)
+    } catch (error) {
+      ui.setBusy('无法读取图片', error.message)
+      setTimeout(() => ui.setBusy(null), 2400)
+    }
+  }
+
+  async function loadSample() {
+    const source = await loadImageUrl(SAMPLE_URL, 'supermarket.jpg')
+    await process(source)
+  }
+
+  // Two-stage load. The heuristic estimator returns in ~100ms so the user sees
+  // a spatial scene immediately; the real model replaces it when it arrives.
+  // The first Depth Anything run has to download ~50MB of weights.
+  async function process(source) {
+    const generation = ++state.generation
+    state.source = source
+    ui.hideDropzone()
+    ui.setMotionBarVisible(true)
+
+    const { maxSourceSize } = preset()
+
+    const warm = realEstimator.isWarm(settings.depthModel)
+
+    if (settings.instantPreview && !warm) {
+      ui.setBusy('快速预览中', '正在用启发式深度先渲染一版')
+      const preview = await heuristicEstimator.estimate(source, { maxSourceSize })
+      if (generation !== state.generation) return
+      // Preview only. The real depth map replaces this within seconds, so
+      // baking the expensive inpainter here is pure waste — it burned ~300s of
+      // LaMa on a result that was about to be thrown away.
+      adopt(preview, '启发式预览深度', { preview: true })
+    }
+
+    ui.setBusy(
+      '生成真实深度',
+      warm ? '模型已就绪，推理中…' : `首次运行需要下载 ${DEPTH_MODELS[settings.depthModel].approxMb}MB 权重`
+    )
+
+    try {
+      const real = await realEstimator.estimate(source, {
+        maxSourceSize,
+        model: settings.depthModel,
+        onStatus: (update) => ui.setBusyDetail(update)
+      })
+      if (generation !== state.generation) return
+
+      // Never let a fallback pass for the selected model. The ⚠ label flows
+      // into the HUD and the status line so a downgraded run is unmistakable.
+      const label = real.fallbackReason
+        ? `⚠ ${real.modelStatus}（${DEPTH_MODELS[real.requestedModel].label} 加载失败）`
+        : real.modelStatus
+      adopt(real, label)
+    } catch (error) {
+      if (generation !== state.generation) return
+      if (!state.raw) {
+        const fallback = await heuristicEstimator.estimate(source, { maxSourceSize })
+        adopt(fallback, '启发式深度（模型加载失败）')
+      }
+      ui.setStatus(`模型不可用：${error.message}`)
+    } finally {
+      if (generation === state.generation) ui.setBusy(null)
+    }
+  }
+
+  function adopt(raw, label, { preview = false } = {}) {
+    state.raw = raw
+    state.depthLabel = label
+    state.inferenceMs = raw.generationMs
+    state.previewOnly = preview
+
+    // Auto-configure from the depth map unless the user has taken manual
+    // control. Sliders exist to override, not to be required.
+    if (state.autoConfigure) {
+      // Probe at half resolution. This conditioned map is measured and then
+      // discarded — the real one is rebuilt below with the parameters chosen
+      // here — and every statistic involved is scale free. See probeInputs().
+      const probe = probeInputs(raw.depth, raw.imageData.data, raw.width, raw.height)
+      const disparity = prepareDepth(probe.depth, probe.width, probe.height, {
+        smooth: settings.depthSmooth,
+        filter: settings.depthFilter,
+        rgba: probe.rgba
+      })
+      const analysis = analyzeAndConfigure(disparity, probe.width, probe.height)
+      Object.assign(settings, analysis.settings)
+      state.analysis = analysis
+      ui.syncControls(settings)
+      console.groupCollapsed('[auto] 自动参数决策')
+      for (const [key, why] of Object.entries(analysis.reasons)) console.log(`${key}: ${why}`)
+      console.groupEnd()
+    }
+
+    rebuild()
+  }
+
+  function rebuild() {
+    if (!state.raw) return
+    const stats = ldi.build(state.raw, settings, preset())
+
+    // The inpainter can only be chosen once the hole masks exist.
+    if (state.autoConfigure && ldi.baked) {
+      const pick = chooseInpainter(ldi.baked.layers, state.raw.width, state.raw.height, {
+        accelerated: state.accelerated,
+        lamaUnavailable: isLamaUnavailable(),
+        miganUnavailable: isMiganUnavailable()
+      })
+      settings.inpainter = pick.value
+      state.analysis = { ...(state.analysis ?? {}), reasons: { ...(state.analysis?.reasons ?? {}), inpainter: pick.why } }
+      ui.syncControls(settings)
+      console.log(`[auto] inpainter: ${pick.why}`)
+    }
+
+    syncProjection()
+    ui.setStatus(`${state.depthLabel} · ${state.source?.label ?? ''}`)
+    publishHud(stats)
+    // The push-fill preview textures are already in place; a throwaway depth
+    // map does not earn a bake.
+    if (!state.previewOnly) scheduleInpaint()
+  }
+
+  function publishHud(stats) {
+    state.stats = stats
+    const requested = stats.inpainterRequested && stats.inpainterRequested !== stats.inpainter
+      ? `${stats.inpainterRequested} -> `
+      : ''
+    const provider = stats.executionProvider ? ` / ${stats.executionProvider}` : ''
+    const fillValue =
+      `${requested}${stats.inpainter}${provider}${stats.inpaintMs ? ` ${Math.round(stats.inpaintMs)}ms` : ''}` +
+      (stats.inpaintError ? ' ⚠' : '')
+    stats = { ...stats, inpainter: fillValue, inpaintMs: 0, inpaintError: null }
+    ui.setHud([
+      { label: '深度', value: state.depthLabel },
+      { label: '分辨率', value: `${state.raw.width}×${state.raw.height}` },
+      { label: '分层', value: `${stats.layerCount} 层 · 补全带 ${stats.fillRadii.filter(Boolean).join('/')}px` },
+      { label: '三角形', value: `${Math.round(stats.triangles / 1000)}k` },
+      { label: '裁切', value: `${stats.dropped} 全裁 + ${stats.boundary ?? 0} 羽化` },
+      { label: '拉伸残留', value: `${stats.stretched}` },
+      {
+        // NEVER hardcode a tier name here. `stats.inpainter` is set by
+        // bakeInpainting from what actually ran; this line previously said
+        // "降级 bfs" whenever anything failed, which reported a BFS fallback
+        // while PatchMatch was in fact doing the work. Third time this class of
+        // bug shipped — the rule is now: display the value, annotate the error.
+        label: '填充',
+        value:
+          `${stats.inpainter}${stats.inpaintMs ? ` ${Math.round(stats.inpaintMs)}ms` : ''}` +
+          (stats.inpaintError ? ' ⚠' : '')
+      },
+      { label: '重建', value: `${Math.round(stats.buildMs)} ms` },
+      { label: 'FPS', value: '—' }
+    ])
+  }
+
+  // Inpainting is baked once per build, off the critical path. A newer build
+  // invalidates an in-flight bake via the generation token.
+  function scheduleInpaint() {
+    const generation = state.generation
+    const bakeId = ++state.bake
+
+    ldi
+      .bakeInpainting(settings, {
+        isCurrent: () => generation === state.generation && bakeId === state.bake,
+        onProgress: (update) => {
+          if (update?.error) {
+            ui.setStatus(`填充失败：${update.error}`)
+            return
+          }
+          ui.setBusy('填充空洞', update?.text ?? `层 ${update?.layer ?? ''}`)
+          if (typeof update?.progress === 'number') {
+            ui.setBusyDetail({ text: update.text ?? '烘焙纹理', progress: update.progress })
+          }
+        }
+      })
+      .then((stats) => {
+        if (generation !== state.generation || bakeId !== state.bake) return
+        ui.setBusy(null)
+        publishHud(stats)
+        if (stats.inpaintError) {
+          ui.setStatus(`⚠ ${stats.inpaintError} — 当前显示的是推填预览`)
+        }
+      })
+      .catch((error) => {
+        ui.setBusy(null)
+        ui.setStatus(`填充失败：${error.message}`)
+      })
+  }
+
+  function syncProjection() {
+    ui.setLegendVisible(Boolean(settings.showCutMask))
+    const projection = ldi.apply(settings)
+    if (!projection) return
+    rig.setProjection(projection)
+    rig.fit(sizeAspect(), settings.frameZoom)
+  }
+
+  // The canvas is drawn with preserveDrawingBuffer off, so grab it straight
+  // after a render rather than on the next tick.
+  function saveScreenshot() {
+    renderer.render(scene, camera)
+    ui.canvas.toBlob((blob) => {
+      if (!blob) return
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      const tag = settings.showCutMask ? 'cutmask' : 'render'
+      link.href = url
+      link.download = `spatial-${tag}-${Date.now()}.png`
+      link.click()
+      URL.revokeObjectURL(url)
+    }, 'image/png')
+  }
+
+  // Exports everything verification/visual-regression.mjs needs to reproduce
+  // this exact image offline: the working-resolution photograph and the RAW
+  // depth the model produced, before any conditioning.
+  //
+  // The raw depth is the point. Caching it turns a real photograph into a
+  // fixture the regression suite can replay without downloading a 100MB model,
+  // and — more importantly — pins the model's answer so that a pipeline change
+  // is measured against a fixed input instead of a moving one.
+  //
+  // Three files, because the browser cannot write a directory: drop them into
+  // verification/fixtures/<name>/ and the suite picks them up.
+  function exportFixture() {
+    if (!state.raw) {
+      ui.setStatus('先上传一张图片')
+      return
+    }
+    const { width, height, imageData, depth } = state.raw
+    if (!depth) {
+      ui.setStatus('当前深度来源没有暴露原始深度，无法导出')
+      return
+    }
+
+    const stamp = Date.now()
+    const download = (blob, filename) => {
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = filename
+      link.click()
+      URL.revokeObjectURL(url)
+    }
+
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    canvas.getContext('2d').putImageData(imageData, 0, 0)
+    canvas.toBlob((blob) => blob && download(blob, `photo-${stamp}.png`), 'image/png')
+
+    download(new Blob([Float32Array.from(depth).buffer]), `depth-${stamp}.f32`)
+    download(
+      new Blob([
+        JSON.stringify(
+          {
+            width,
+            height,
+            note: '',
+            capturedWith: `${state.depthLabel ?? '未知深度来源'} @ ${new Date().toISOString()}`
+          },
+          null,
+          2
+        )
+      ]),
+      `meta-${stamp}.json`
+    )
+
+    ui.setStatus(`诊断包已导出（3 个文件，时间戳 ${stamp}）。去掉时间戳后缀放进 verification/fixtures/<名字>/`)
+  }
+
+  // Debug views that repaint the whole frame cannot be combined — enabling one
+  // silently turns the others into noise. Turning the others off is clearer
+  // than letting the user produce an unreadable screenshot.
+  const EXCLUSIVE_VIEWS = ['showDepth', 'showLayers', 'showCutMask', 'backgroundOnly']
+
+  function applySetting(key, value, cost) {
+    settings[key] = value
+
+    if (value === true && EXCLUSIVE_VIEWS.includes(key)) {
+      for (const other of EXCLUSIVE_VIEWS) {
+        if (other !== key) settings[other] = false
+      }
+      ui.syncControls(settings)
+    }
+
+    if (key === 'inpainter' && value === 'auto') {
+      state.autoConfigure = true
+      ui.setAutoState(true)
+      rebuild()
+      return
+    }
+
+    // Touching any pipeline slider hands control to the user. Motion and
+    // debug toggles do not count — they do not affect the derivation.
+    if (!MOTION_AND_DEBUG_KEYS.has(key) && state.autoConfigure) {
+      state.autoConfigure = false
+      ui.setAutoState(false)
+    }
+
+    if (cost === 'reload') {
+      if (state.source) process(state.source)
+      return
+    }
+    if (cost === 'rebuild') {
+      rebuild()
+      return
+    }
+    if (cost === 'inpaint') {
+      // Geometry and masks are unchanged; only re-bake the textures.
+      scheduleInpaint()
+      return
+    }
+    syncProjection()
+  }
+
+  function sizeAspect() {
+    const rect = ui.stageFrame.getBoundingClientRect()
+    return Math.max(0.1, rect.width / Math.max(1, rect.height))
+  }
+
+  function resize() {
+    const rect = ui.stageFrame.getBoundingClientRect()
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    renderer.setSize(Math.max(1, rect.width), Math.max(1, rect.height), false)
+    ui.canvas.style.width = '100%'
+    ui.canvas.style.height = '100%'
+    syncProjection()
+  }
+
+  // Records exactly one period of the current preset path, so the first and
+  // last frames join without a cut. Manual modes have no period, so the export
+  // falls back to the default cinematic dolly path rather than recording a still.
+  async function exportLoop() {
+    if (state.recording) return
+    state.recording = true
+    ui.setRecording(true)
+
+    const path = isPresetPath(settings.motionMode) ? settings.motionMode : DEFAULT_CAMERA_PATH
+    const previousMode = settings.motionMode
+    settings.motionMode = path
+
+    try {
+      const { blob, totalFrames, fps } = await recordLoop({
+        canvas: ui.canvas,
+        seconds: settings.loopSeconds,
+        renderFrame: (phase) => {
+          rig.setPhase(phase, settings, { stats: state.stats, width: state.raw?.width, height: state.raw?.height })
+          renderer.render(scene, camera)
+        },
+        onProgress: ({ progress }) => {
+          ui.setBusy('录制循环', `${CAMERA_PATHS[path].label} · ${settings.loopSeconds}s`)
+          ui.setBusyDetail({ text: '逐帧渲染中', progress })
+        }
+      })
+
+      downloadBlob(blob, `spatial-loop-${path}-${settings.loopSeconds}s-${Date.now()}.webm`)
+      ui.setStatus(`已导出 ${totalFrames} 帧 @ ${fps}fps · ${(blob.size / 1048576).toFixed(1)}MB`)
+    } catch (error) {
+      ui.setStatus(`录制失败：${error.message}`)
+    } finally {
+      settings.motionMode = previousMode
+      state.recording = false
+      ui.setRecording(false)
+      ui.setBusy(null)
+    }
+  }
+
+  let hudCounter = 0
+  function animate() {
+    state.frame = requestAnimationFrame(animate)
+
+    const now = performance.now()
+    const delta = Math.min(0.05, (now - state.lastTime) / 1000)
+    state.lastTime = now
+
+    // While recording, the exporter owns the camera and the render loop.
+    if (state.recording) return
+
+    rig.update(delta, settings, { stats: state.stats, width: state.raw?.width, height: state.raw?.height })
+    renderer.render(scene, camera)
+
+    const fps = fpsMeter.update(delta)
+    if (++hudCounter % 30 === 0) {
+      const node = root.querySelector('.hud span:last-child')
+      if (node) node.innerHTML = `<em>FPS</em>${Math.round(fps)}`
+    }
+  }
+
+  async function start() {
+    resize()
+    window.addEventListener('resize', resize)
+    ui.setAutoState(true)
+    // The motion bar has nothing to drive until an image is loaded.
+    ui.setMotionBarVisible(false)
+    animate()
+    ui.setStatus('等待上传图片')
+  }
+
+  function dispose() {
+    cancelAnimationFrame(state.frame)
+    window.removeEventListener('resize', resize)
+    rig.dispose()
+    ldi.dispose()
+    renderer.dispose()
+  }
+
+  return { start, dispose }
+}
+
+function loadImageUrl(url, label) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    image.crossOrigin = 'anonymous'
+    image.onload = () =>
+      resolve({
+        image,
+        label,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        depthPreset: 'uploaded'
+      })
+    image.onerror = () => reject(new Error(`无法加载 ${url}`))
+    image.src = url
+  })
+}
