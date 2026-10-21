@@ -38,3 +38,6 @@ verification/baseline/*
 verification/outputs/*
 !verification/outputs/_selftest/
 verification/outputs/_selftest/metrics.json
+
+# Serena (code navigation tool) per-machine project config
+.serena/
