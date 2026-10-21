@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "image_to_spatial_scene_prototype",
+  "project_id": "d3de081d-2345-4598-8fba-fb6713c315d4"
+}

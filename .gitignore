@@ -5,3 +5,17 @@ build/
 .DS_Store
 *.onnx
 *.log
+
+# Local background service state and logs
+.local-server/
+
+# Local GPU depth service
+depth-service/.venv/
+__pycache__/
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
