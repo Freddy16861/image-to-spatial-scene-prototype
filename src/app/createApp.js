@@ -108,6 +108,10 @@ export function createApp({ root }) {
     // says why a requested SHARP run ended up on LDI — it is shown, always.
     engine: 'ldi',
     fallbackReason: null,
+    // The source that fell back only because the GPU service was not up yet
+    // (it starts in the background and loads torch for up to a minute after a
+    // reboot). The status poll redoes it with SHARP once the service answers.
+    awaitingGpu: null,
     gpu: { available: false, reason: () => t('err.gpuUnchecked') },
     // This session's results, for the home page.
     processStartedAt: 0,
@@ -156,6 +160,11 @@ export function createApp({ root }) {
     }
     const gpu = await probeGpuService()
     const warmup = gpu.warmup?.state
+    if (gpu.available && state.awaitingGpu && state.awaitingGpu === state.source) {
+      const source = state.awaitingGpu
+      state.awaitingGpu = null
+      process(source)
+    }
     if (!gpu.available) {
       ui.setGpuStatus({ state: 'down', gpu: gpu.gpu, detail: gpu.reason })
     } else if (warmup && warmup !== 'ready' && warmup !== 'failed') {
@@ -192,6 +201,7 @@ export function createApp({ root }) {
     const generation = ++state.generation
     state.source = source
     state.fallbackReason = null
+    state.awaitingGpu = null
     state.processStartedAt = performance.now()
     splat.clear()
     setEngine('ldi')
@@ -201,7 +211,12 @@ export function createApp({ root }) {
 
     const { maxSourceSize } = preset()
     const wantSharp = settings.renderEngine !== 'ldi'
-    const gpuProbe = wantSharp ? probeGpuService() : null
+    // Probe BEFORE the preview: the heuristic estimate blocks the main thread
+    // for seconds on a large photo, and a probe left in flight across it was
+    // judged timed out — a healthy service, reported as unresponsive, and the
+    // photo silently went to LDI. Locally the probe answers in milliseconds.
+    const gpuProbe = wantSharp ? await probeGpuService({ timeoutMs: 5000 }) : null
+    if (generation !== state.generation) return
 
     const warm = realEstimator.isWarm(settings.depthModel)
     if (settings.instantPreview && (wantSharp || !warm)) {
@@ -215,8 +230,7 @@ export function createApp({ root }) {
     }
 
     if (wantSharp) {
-      state.gpu = await gpuProbe
-      if (generation !== state.generation) return
+      state.gpu = gpuProbe
       if (state.gpu.available) {
         try {
           await runSharp(source, generation, maxSourceSize)
@@ -228,6 +242,7 @@ export function createApp({ root }) {
         }
       } else {
         state.fallbackReason = state.gpu.reason
+        state.awaitingGpu = source
       }
       console.warn(`[engine] 使用 LDI 回退：${text(state.fallbackReason)}`)
     }
