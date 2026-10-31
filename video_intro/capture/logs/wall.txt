@@ -1,0 +1,16 @@
+shot wall
+  [wall] 0 girl-dog.jpg circle 450 frames 496x746
+  [wall] 1 cat.jpg horizontal 450 frames 910x605
+  [wall] 2 flower-macro.jpg perspective 450 frames 910x645
+  [wall] 3 street.jpg zoomIn 450 frames 910x510
+  [wall] 4 night-street.jpg circle 450 frames 910x625
+  [wall] 5 supermarket.jpg vertical 450 frames 910x681
+  [wall] 6 portrait.jpg perspective 450 frames 746x746
+  [wall] 7 living-room.jpg circle 450 frames 910x619
+  [wall] 8 octopus.jpg horizontal 450 frames 910x605
+  [wall] 9 strawberries.jpg perspective 450 frames 496x746
+  [wall] 10 kitchen.jpg zoomIn 450 frames 910x648
+  [wall] 11 forest-path.jpg circle 450 frames 910x605
+  [wall] 12 bicycle.jpg vertical 450 frames 910x685
+  [wall] 13 lake.jpg perspective 450 frames 910x582
+shot wall done in 728s

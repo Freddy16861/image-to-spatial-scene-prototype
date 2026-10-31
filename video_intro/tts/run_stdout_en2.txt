@@ -1,0 +1,96 @@
+--- batch run 15:51:14 speaker=Serena concurrency=4 instruct='Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed, not exaggerated.' todo=60/186
+'sox' �����ڲ����ⲿ���Ҳ���ǿ����еĳ���
+���������ļ���
+SoX could not be found!
+    If you do not have SoX, proceed here:
+     - - - http://sox.sourceforge.net/ - - -
+    If you do (or think that you should) have SoX, double-check your
+    path variables.
+`torch_dtype` is deprecated! Use `dtype` instead!
+********
+Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
+********
+model loaded 2.6s
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[1/60] s04_0_s201 success=True 3.5s audio (batch of 4 in 10.7s)
+[2/60] s12_2_s201 success=True 2.8s audio (batch of 4 in 10.7s)
+[3/60] s06_1_s201 success=True 7.0s audio (batch of 4 in 10.7s)
+[4/60] s07_1_s201 success=True 3.7s audio (batch of 4 in 10.7s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[5/60] s12_0_s201 success=True 2.0s audio (batch of 2 in 2.9s)
+[6/60] s03_0_s201 success=True 1.6s audio (batch of 2 in 2.9s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[7/60] s04_0_s202 success=True 3.0s audio (batch of 4 in 10.5s)
+[8/60] s12_2_s202 success=True 2.9s audio (batch of 4 in 10.5s)
+[9/60] s06_1_s202 success=True 7.2s audio (batch of 4 in 10.5s)
+[10/60] s07_1_s202 success=True 3.2s audio (batch of 4 in 10.5s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[11/60] s12_0_s202 success=True 2.6s audio (batch of 2 in 3.7s)
+[12/60] s03_0_s202 success=True 1.6s audio (batch of 2 in 3.7s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[13/60] s04_0_s203 success=True 2.9s audio (batch of 4 in 12.4s)
+[14/60] s12_2_s203 success=True 2.6s audio (batch of 4 in 12.4s)
+[15/60] s06_1_s203 success=True 8.3s audio (batch of 4 in 12.4s)
+[16/60] s07_1_s203 success=True 2.9s audio (batch of 4 in 12.4s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[17/60] s12_0_s203 success=True 2.4s audio (batch of 2 in 3.6s)
+[18/60] s03_0_s203 success=True 1.5s audio (batch of 2 in 3.6s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[19/60] s04_0_s204 success=True 3.2s audio (batch of 4 in 11.6s)
+[20/60] s12_2_s204 success=True 2.6s audio (batch of 4 in 11.6s)
+[21/60] s06_1_s204 success=True 7.8s audio (batch of 4 in 11.6s)
+[22/60] s07_1_s204 success=True 3.0s audio (batch of 4 in 11.6s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[23/60] s12_0_s204 success=True 1.8s audio (batch of 2 in 2.8s)
+[24/60] s03_0_s204 success=True 1.4s audio (batch of 2 in 2.8s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[25/60] s04_0_s205 success=True 2.6s audio (batch of 4 in 11.6s)
+[26/60] s12_2_s205 success=True 3.3s audio (batch of 4 in 11.6s)
+[27/60] s06_1_s205 success=True 8.0s audio (batch of 4 in 11.6s)
+[28/60] s07_1_s205 success=True 3.4s audio (batch of 4 in 11.6s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[29/60] s12_0_s205 success=True 1.5s audio (batch of 2 in 2.5s)
+[30/60] s03_0_s205 success=True 1.7s audio (batch of 2 in 2.5s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[31/60] s04_0_s206 success=True 2.6s audio (batch of 4 in 10.5s)
+[32/60] s12_2_s206 success=True 2.6s audio (batch of 4 in 10.5s)
+[33/60] s06_1_s206 success=True 7.2s audio (batch of 4 in 10.5s)
+[34/60] s07_1_s206 success=True 2.6s audio (batch of 4 in 10.5s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[35/60] s12_0_s206 success=True 2.1s audio (batch of 2 in 3.1s)
+[36/60] s03_0_s206 success=True 1.8s audio (batch of 2 in 3.1s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[37/60] s04_0_s207 success=True 2.9s audio (batch of 4 in 11.3s)
+[38/60] s12_2_s207 success=True 3.4s audio (batch of 4 in 11.3s)
+[39/60] s06_1_s207 success=True 7.8s audio (batch of 4 in 11.3s)
+[40/60] s07_1_s207 success=True 2.8s audio (batch of 4 in 11.3s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[41/60] s12_0_s207 success=True 2.2s audio (batch of 2 in 3.3s)
+[42/60] s03_0_s207 success=True 1.4s audio (batch of 2 in 3.3s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[43/60] s04_0_s208 success=True 2.7s audio (batch of 4 in 11.0s)
+[44/60] s12_2_s208 success=True 3.8s audio (batch of 4 in 11.0s)
+[45/60] s06_1_s208 success=True 7.6s audio (batch of 4 in 11.0s)
+[46/60] s07_1_s208 success=True 3.4s audio (batch of 4 in 11.0s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[47/60] s12_0_s208 success=True 1.6s audio (batch of 2 in 2.5s)
+[48/60] s03_0_s208 success=True 1.6s audio (batch of 2 in 2.5s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[49/60] s04_0_s209 success=True 3.2s audio (batch of 3 in 11.7s)
+[50/60] s12_2_s209 success=True 2.8s audio (batch of 3 in 11.7s)
+[51/60] s06_1_s209 success=True 8.1s audio (batch of 3 in 11.7s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[52/60] s04_0_s210 success=True 3.2s audio (batch of 3 in 10.7s)
+[53/60] s12_2_s210 success=True 3.3s audio (batch of 3 in 10.7s)
+[54/60] s06_1_s210 success=True 7.3s audio (batch of 3 in 10.7s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[55/60] s04_0_s211 success=True 2.7s audio (batch of 3 in 10.6s)
+[56/60] s12_2_s211 success=True 2.6s audio (batch of 3 in 10.6s)
+[57/60] s06_1_s211 success=True 7.1s audio (batch of 3 in 10.6s)
+Setting `pad_token_id` to `eos_token_id`:2150 for open-end generation.
+[58/60] s04_0_s212 success=True 2.3s audio (batch of 3 in 10.9s)
+[59/60] s12_2_s212 success=True 3.4s audio (batch of 3 in 10.9s)
+[60/60] s06_1_s212 success=True 7.6s audio (batch of 3 in 10.9s)
+worker finished 60/60 in 160.6s
+worker exit 0
+DONE 186/186

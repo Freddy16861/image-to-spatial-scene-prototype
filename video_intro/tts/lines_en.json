@@ -1,0 +1,888 @@
+[
+{
+"id": "s00_0_s42",
+"text": "A few seconds ago, this photo was flat.",
+"seed": 42
+},
+{
+"id": "s00_0_s7",
+"text": "A few seconds ago, this photo was flat.",
+"seed": 7
+},
+{
+"id": "s00_0_s99",
+"text": "A few seconds ago, this photo was flat.",
+"seed": 99
+},
+{
+"id": "s01_0_s42",
+"text": "To make a photo move the old way, you cut out the subject, split it into layers, patch the background, then set keyframes.",
+"seed": 42
+},
+{
+"id": "s01_0_s7",
+"text": "To make a photo move the old way, you cut out the subject, split it into layers, patch the background, then set keyframes.",
+"seed": 7
+},
+{
+"id": "s01_0_s99",
+"text": "To make a photo move the old way, you cut out the subject, split it into layers, patch the background, then set keyframes.",
+"seed": 99
+},
+{
+"id": "s01_1_s42",
+"text": "Half an hour per image, at least.",
+"seed": 42
+},
+{
+"id": "s01_1_s7",
+"text": "Half an hour per image, at least.",
+"seed": 7
+},
+{
+"id": "s01_1_s99",
+"text": "Half an hour per image, at least.",
+"seed": 99
+},
+{
+"id": "s02_0_s42",
+"text": "Online tools are faster, but your photo goes to someone else's server first,",
+"seed": 42
+},
+{
+"id": "s02_0_s7",
+"text": "Online tools are faster, but your photo goes to someone else's server first,",
+"seed": 7
+},
+{
+"id": "s02_0_s99",
+"text": "Online tools are faster, but your photo goes to someone else's server first,",
+"seed": 99
+},
+{
+"id": "s02_1_s42",
+"text": "then you wait in a queue, pay per image, and get a watermark.",
+"seed": 42
+},
+{
+"id": "s02_1_s7",
+"text": "then you wait in a queue, pay per image, and get a watermark.",
+"seed": 7
+},
+{
+"id": "s02_1_s99",
+"text": "then you wait in a queue, pay per image, and get a watermark.",
+"seed": 99
+},
+{
+"id": "s03_0_s42",
+"text": "Worse, it looks fake.",
+"seed": 42
+},
+{
+"id": "s03_0_s7",
+"text": "Worse, it looks fake.",
+"seed": 7
+},
+{
+"id": "s03_0_s99",
+"text": "Worse, it looks fake.",
+"seed": 99
+},
+{
+"id": "s03_0_s11",
+"text": "Worse, it looks fake.",
+"seed": 11
+},
+{
+"id": "s03_0_s23",
+"text": "Worse, it looks fake.",
+"seed": 23
+},
+{
+"id": "s03_0_s57",
+"text": "Worse, it looks fake.",
+"seed": 57
+},
+{
+"id": "s03_0_s88",
+"text": "Worse, it looks fake.",
+"seed": 88
+},
+{
+"id": "s03_0_s123",
+"text": "Worse, it looks fake.",
+"seed": 123
+},
+{
+"id": "s03_1_s42",
+"text": "Move the camera, and the edges tear and the background smears.",
+"seed": 42
+},
+{
+"id": "s03_1_s7",
+"text": "Move the camera, and the edges tear and the background smears.",
+"seed": 7
+},
+{
+"id": "s03_1_s99",
+"text": "Move the camera, and the edges tear and the background smears.",
+"seed": 99
+},
+{
+"id": "s05_0_s42",
+"text": "Just drag your photo in. No masking, no settings.",
+"seed": 42
+},
+{
+"id": "s05_0_s7",
+"text": "Just drag your photo in. No masking, no settings.",
+"seed": 7
+},
+{
+"id": "s05_0_s99",
+"text": "Just drag your photo in. No masking, no settings.",
+"seed": 99
+},
+{
+"id": "s05_1_s42",
+"text": "In a few seconds, your own graphics card rebuilds it as a 3D scene.",
+"seed": 42
+},
+{
+"id": "s05_1_s7",
+"text": "In a few seconds, your own graphics card rebuilds it as a 3D scene.",
+"seed": 7
+},
+{
+"id": "s05_1_s99",
+"text": "In a few seconds, your own graphics card rebuilds it as a 3D scene.",
+"seed": 99
+},
+{
+"id": "s06_0_s42",
+"text": "It doesn't slice the image into paper cutouts.",
+"seed": 42
+},
+{
+"id": "s06_0_s7",
+"text": "It doesn't slice the image into paper cutouts.",
+"seed": 7
+},
+{
+"id": "s06_0_s99",
+"text": "It doesn't slice the image into paper cutouts.",
+"seed": 99
+},
+{
+"id": "s06_1_s42",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 42
+},
+{
+"id": "s06_1_s7",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 7
+},
+{
+"id": "s06_1_s99",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 99
+},
+{
+"id": "s06_1_s11",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 11
+},
+{
+"id": "s06_1_s23",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 23
+},
+{
+"id": "s06_1_s57",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 57
+},
+{
+"id": "s06_1_s88",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 88
+},
+{
+"id": "s06_1_s123",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 123
+},
+{
+"id": "s06_2_s42",
+"text": "including the parts hidden behind the foreground.",
+"seed": 42
+},
+{
+"id": "s06_2_s7",
+"text": "including the parts hidden behind the foreground.",
+"seed": 7
+},
+{
+"id": "s06_2_s99",
+"text": "including the parts hidden behind the foreground.",
+"seed": 99
+},
+{
+"id": "s07_0_s42",
+"text": "Ten camera presets, one click each:",
+"seed": 42
+},
+{
+"id": "s07_0_s7",
+"text": "Ten camera presets, one click each:",
+"seed": 7
+},
+{
+"id": "s07_0_s99",
+"text": "Ten camera presets, one click each:",
+"seed": 99
+},
+{
+"id": "s07_0_s11",
+"text": "Ten camera presets, one click each:",
+"seed": 11
+},
+{
+"id": "s07_0_s23",
+"text": "Ten camera presets, one click each:",
+"seed": 23
+},
+{
+"id": "s07_0_s57",
+"text": "Ten camera presets, one click each:",
+"seed": 57
+},
+{
+"id": "s07_0_s88",
+"text": "Ten camera presets, one click each:",
+"seed": 88
+},
+{
+"id": "s07_0_s123",
+"text": "Ten camera presets, one click each:",
+"seed": 123
+},
+{
+"id": "s07_1_s42",
+"text": "pan, orbit, push in, rise,",
+"seed": 42
+},
+{
+"id": "s07_1_s7",
+"text": "pan, orbit, push in, rise,",
+"seed": 7
+},
+{
+"id": "s07_1_s99",
+"text": "pan, orbit, push in, rise,",
+"seed": 99
+},
+{
+"id": "s07_1_s11",
+"text": "pan, orbit, push in, rise,",
+"seed": 11
+},
+{
+"id": "s07_1_s23",
+"text": "pan, orbit, push in, rise,",
+"seed": 23
+},
+{
+"id": "s07_1_s57",
+"text": "pan, orbit, push in, rise,",
+"seed": 57
+},
+{
+"id": "s07_1_s88",
+"text": "pan, orbit, push in, rise,",
+"seed": 88
+},
+{
+"id": "s07_1_s123",
+"text": "pan, orbit, push in, rise,",
+"seed": 123
+},
+{
+"id": "s07_2_s42",
+"text": "and the motion stays within a safe range, so nothing breaks.",
+"seed": 42
+},
+{
+"id": "s07_2_s7",
+"text": "and the motion stays within a safe range, so nothing breaks.",
+"seed": 7
+},
+{
+"id": "s07_2_s99",
+"text": "and the motion stays within a safe range, so nothing breaks.",
+"seed": 99
+},
+{
+"id": "s08_0_s42",
+"text": "Or let the view follow your mouse, and look wherever you like.",
+"seed": 42
+},
+{
+"id": "s08_0_s7",
+"text": "Or let the view follow your mouse, and look wherever you like.",
+"seed": 7
+},
+{
+"id": "s08_0_s99",
+"text": "Or let the view follow your mouse, and look wherever you like.",
+"seed": 99
+},
+{
+"id": "s09_0_s42",
+"text": "Pick a length, hit record, and it captures one full cycle that joins up seamlessly.",
+"seed": 42
+},
+{
+"id": "s09_0_s7",
+"text": "Pick a length, hit record, and it captures one full cycle that joins up seamlessly.",
+"seed": 7
+},
+{
+"id": "s09_0_s99",
+"text": "Pick a length, hit record, and it captures one full cycle that joins up seamlessly.",
+"seed": 99
+},
+{
+"id": "s09_1_s42",
+"text": "What you get is a video that loops forever.",
+"seed": 42
+},
+{
+"id": "s09_1_s7",
+"text": "What you get is a video that loops forever.",
+"seed": 7
+},
+{
+"id": "s09_1_s99",
+"text": "What you get is a video that loops forever.",
+"seed": 99
+},
+{
+"id": "s10_0_s42",
+"text": "Everything runs on your own computer.",
+"seed": 42
+},
+{
+"id": "s10_0_s7",
+"text": "Everything runs on your own computer.",
+"seed": 7
+},
+{
+"id": "s10_0_s99",
+"text": "Everything runs on your own computer.",
+"seed": 99
+},
+{
+"id": "s10_0_s11",
+"text": "Everything runs on your own computer.",
+"seed": 11
+},
+{
+"id": "s10_0_s23",
+"text": "Everything runs on your own computer.",
+"seed": 23
+},
+{
+"id": "s10_0_s57",
+"text": "Everything runs on your own computer.",
+"seed": 57
+},
+{
+"id": "s10_0_s88",
+"text": "Everything runs on your own computer.",
+"seed": 88
+},
+{
+"id": "s10_0_s123",
+"text": "Everything runs on your own computer.",
+"seed": 123
+},
+{
+"id": "s10_1_s42",
+"text": "Let's cut the internet, drag in another photo, and it still works.",
+"seed": 42
+},
+{
+"id": "s10_1_s7",
+"text": "Let's cut the internet, drag in another photo, and it still works.",
+"seed": 7
+},
+{
+"id": "s10_1_s99",
+"text": "Let's cut the internet, drag in another photo, and it still works.",
+"seed": 99
+},
+{
+"id": "s10_2_s42",
+"text": "Your photos never leave this machine. No sign-up, and no cost.",
+"seed": 42
+},
+{
+"id": "s10_2_s7",
+"text": "Your photos never leave this machine. No sign-up, and no cost.",
+"seed": 7
+},
+{
+"id": "s10_2_s99",
+"text": "Your photos never leave this machine. No sign-up, and no cost.",
+"seed": 99
+},
+{
+"id": "s11_0_s42",
+"text": "No dedicated graphics card? No problem.",
+"seed": 42
+},
+{
+"id": "s11_0_s7",
+"text": "No dedicated graphics card? No problem.",
+"seed": 7
+},
+{
+"id": "s11_0_s99",
+"text": "No dedicated graphics card? No problem.",
+"seed": 99
+},
+{
+"id": "s11_0_s11",
+"text": "No dedicated graphics card? No problem.",
+"seed": 11
+},
+{
+"id": "s11_0_s23",
+"text": "No dedicated graphics card? No problem.",
+"seed": 23
+},
+{
+"id": "s11_0_s57",
+"text": "No dedicated graphics card? No problem.",
+"seed": 57
+},
+{
+"id": "s11_0_s88",
+"text": "No dedicated graphics card? No problem.",
+"seed": 88
+},
+{
+"id": "s11_0_s123",
+"text": "No dedicated graphics card? No problem.",
+"seed": 123
+},
+{
+"id": "s11_1_s42",
+"text": "It switches to layered depth right in the browser, and still works.",
+"seed": 42
+},
+{
+"id": "s11_1_s7",
+"text": "It switches to layered depth right in the browser, and still works.",
+"seed": 7
+},
+{
+"id": "s11_1_s99",
+"text": "It switches to layered depth right in the browser, and still works.",
+"seed": 99
+},
+{
+"id": "s12_0_s42",
+"text": "One photo, one space.",
+"seed": 42
+},
+{
+"id": "s12_0_s7",
+"text": "One photo, one space.",
+"seed": 7
+},
+{
+"id": "s12_0_s99",
+"text": "One photo, one space.",
+"seed": 99
+},
+{
+"id": "s12_0_s11",
+"text": "One photo, one space.",
+"seed": 11
+},
+{
+"id": "s12_0_s23",
+"text": "One photo, one space.",
+"seed": 23
+},
+{
+"id": "s12_0_s57",
+"text": "One photo, one space.",
+"seed": 57
+},
+{
+"id": "s12_0_s88",
+"text": "One photo, one space.",
+"seed": 88
+},
+{
+"id": "s12_0_s123",
+"text": "One photo, one space.",
+"seed": 123
+},
+{
+"id": "s12_1_s42",
+"text": "Bring your memories back to life, and let a frozen moment breathe again.",
+"seed": 42
+},
+{
+"id": "s12_1_s7",
+"text": "Bring your memories back to life, and let a frozen moment breathe again.",
+"seed": 7
+},
+{
+"id": "s12_1_s99",
+"text": "Bring your memories back to life, and let a frozen moment breathe again.",
+"seed": 99
+},
+{
+"id": "s06_1_s201",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 201,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s202",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 202,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s203",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 203,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s204",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 204,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s205",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 205,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s206",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 206,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s207",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 207,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s208",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 208,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s209",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 209,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s210",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 210,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s211",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 211,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s06_1_s212",
+"text": "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fred Depth,",
+"seed": 212,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s07_1_s201",
+"text": "pan, orbit, push in, rise,",
+"seed": 201
+},
+{
+"id": "s07_1_s202",
+"text": "pan, orbit, push in, rise,",
+"seed": 202
+},
+{
+"id": "s07_1_s203",
+"text": "pan, orbit, push in, rise,",
+"seed": 203
+},
+{
+"id": "s07_1_s204",
+"text": "pan, orbit, push in, rise,",
+"seed": 204
+},
+{
+"id": "s07_1_s205",
+"text": "pan, orbit, push in, rise,",
+"seed": 205
+},
+{
+"id": "s07_1_s206",
+"text": "pan, orbit, push in, rise,",
+"seed": 206
+},
+{
+"id": "s07_1_s207",
+"text": "pan, orbit, push in, rise,",
+"seed": 207
+},
+{
+"id": "s07_1_s208",
+"text": "pan, orbit, push in, rise,",
+"seed": 208
+},
+{
+"id": "s12_0_s201",
+"text": "One photo, one space.",
+"seed": 201
+},
+{
+"id": "s12_0_s202",
+"text": "One photo, one space.",
+"seed": 202
+},
+{
+"id": "s12_0_s203",
+"text": "One photo, one space.",
+"seed": 203
+},
+{
+"id": "s12_0_s204",
+"text": "One photo, one space.",
+"seed": 204
+},
+{
+"id": "s12_0_s205",
+"text": "One photo, one space.",
+"seed": 205
+},
+{
+"id": "s12_0_s206",
+"text": "One photo, one space.",
+"seed": 206
+},
+{
+"id": "s12_0_s207",
+"text": "One photo, one space.",
+"seed": 207
+},
+{
+"id": "s12_0_s208",
+"text": "One photo, one space.",
+"seed": 208
+},
+{
+"id": "s03_0_s201",
+"text": "Worse, it looks fake.",
+"seed": 201
+},
+{
+"id": "s03_0_s202",
+"text": "Worse, it looks fake.",
+"seed": 202
+},
+{
+"id": "s03_0_s203",
+"text": "Worse, it looks fake.",
+"seed": 203
+},
+{
+"id": "s03_0_s204",
+"text": "Worse, it looks fake.",
+"seed": 204
+},
+{
+"id": "s03_0_s205",
+"text": "Worse, it looks fake.",
+"seed": 205
+},
+{
+"id": "s03_0_s206",
+"text": "Worse, it looks fake.",
+"seed": 206
+},
+{
+"id": "s03_0_s207",
+"text": "Worse, it looks fake.",
+"seed": 207
+},
+{
+"id": "s03_0_s208",
+"text": "Worse, it looks fake.",
+"seed": 208
+},
+{
+"id": "s04_0_s301",
+"text": "Give every photo depth.",
+"seed": 301,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s302",
+"text": "Give every photo depth.",
+"seed": 302,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s303",
+"text": "Give every photo depth.",
+"seed": 303,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s304",
+"text": "Give every photo depth.",
+"seed": 304,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s305",
+"text": "Give every photo depth.",
+"seed": 305,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s306",
+"text": "Give every photo depth.",
+"seed": 306,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s307",
+"text": "Give every photo depth.",
+"seed": 307,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s308",
+"text": "Give every photo depth.",
+"seed": 308,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s309",
+"text": "Give every photo depth.",
+"seed": 309,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s310",
+"text": "Give every photo depth.",
+"seed": 310,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s311",
+"text": "Give every photo depth.",
+"seed": 311,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s04_0_s312",
+"text": "Give every photo depth.",
+"seed": 312,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s301",
+"text": "Give every photo depth.",
+"seed": 301,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s302",
+"text": "Give every photo depth.",
+"seed": 302,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s303",
+"text": "Give every photo depth.",
+"seed": 303,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s304",
+"text": "Give every photo depth.",
+"seed": 304,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s305",
+"text": "Give every photo depth.",
+"seed": 305,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s306",
+"text": "Give every photo depth.",
+"seed": 306,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s307",
+"text": "Give every photo depth.",
+"seed": 307,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s308",
+"text": "Give every photo depth.",
+"seed": 308,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s309",
+"text": "Give every photo depth.",
+"seed": 309,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s310",
+"text": "Give every photo depth.",
+"seed": 310,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s311",
+"text": "Give every photo depth.",
+"seed": 311,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+},
+{
+"id": "s12_2_s312",
+"text": "Give every photo depth.",
+"seed": 312,
+"instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed. Pronounce the word 'depth' clearly and fully, with the 'pth' at the end."
+}
+]

@@ -1,0 +1,11 @@
+{
+ "speaker": "Serena",
+ "concurrency": 4,
+ "language": "Chinese",
+ "max_new_tokens": 2048,
+ "instruct": "语速快一些，像科技博主讲解，自然不做作",
+ "instruct_presets": {
+  "C": "语速稍快，自然流畅",
+  "D": "语速快一些，像科技博主讲解，自然不做作"
+ }
+}

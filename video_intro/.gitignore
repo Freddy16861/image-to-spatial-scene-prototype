@@ -1,0 +1,22 @@
+# 视频制作产物不进 Git：录音、混音、成片、渲染中间帧
+*.wav
+*.mp3
+*.aac
+*.m4a
+*.mp4
+*.mov
+render/parts/
+render/frames/
+render/check/
+tts/wav*/
+tts/rejected/
+check/
+render/*.txt
+render/mix.aac
+
+# capture raw recordings
+capture/raw/
+capture/frames/
+*.webm
+node_modules/
+capture/profile/

@@ -1,0 +1,107 @@
+[
+ {
+  "id": "s00",
+  "title": "Hook",
+  "lines": [
+   "A few seconds ago, this photo was flat."
+  ]
+ },
+ {
+  "id": "s01",
+  "title": "Pain · by hand",
+  "lines": [
+   "To make a photo move the old way, you cut out the subject, split it into layers, patch the background, then set keyframes.",
+   "Half an hour per image, at least."
+  ]
+ },
+ {
+  "id": "s02",
+  "title": "Pain · online tools",
+  "lines": [
+   "Online tools are faster, but your photo goes to someone else's server first,",
+   "then you wait in a queue, pay per image, and get a watermark."
+  ]
+ },
+ {
+  "id": "s03",
+  "title": "Pain · looks fake",
+  "lines": [
+   "Worse, it looks fake.",
+   "Move the camera, and the edges tear and the background smears."
+  ]
+ },
+ {
+  "id": "s04",
+  "title": "Logo",
+  "lines": [
+   "Give every photo depth."
+  ]
+ },
+ {
+  "id": "s05",
+  "title": "Drag it in",
+  "lines": [
+   "Just drag your photo in. No masking, no settings.",
+   "In a few seconds, your own graphics card rebuilds it as a 3D scene."
+  ]
+ },
+ {
+  "id": "s06",
+  "title": "Real 3D",
+  "lines": [
+   "It doesn't slice the image into paper cutouts.",
+   "On the left, the old layered approach. On the right, over a million 3D Gaussians from Fredepth,",
+   "including the parts hidden behind the foreground."
+  ]
+ },
+ {
+  "id": "s07",
+  "title": "Camera moves",
+  "lines": [
+   "Ten camera presets, one click each:",
+   "pan, orbit, push in, rise,",
+   "and the motion stays within a safe range, so nothing breaks."
+  ]
+ },
+ {
+  "id": "s08",
+  "title": "Follow the mouse",
+  "lines": [
+   "Or let the view follow your mouse, and look wherever you like."
+  ]
+ },
+ {
+  "id": "s09",
+  "title": "Export",
+  "lines": [
+   "Pick a length, hit record, and it captures one full cycle that joins up seamlessly.",
+   "What you get is a video that loops forever."
+  ]
+ },
+ {
+  "id": "s10",
+  "title": "Runs locally",
+  "lines": [
+   "Everything runs on your own computer.",
+   "Let's cut the internet, drag in another photo, and it still works.",
+   "Your photos never leave this machine. No sign-up, and no cost."
+  ]
+ },
+ {
+  "id": "s11",
+  "title": "No GPU needed",
+  "lines": [
+   "No dedicated graphics card? No problem.",
+   "It switches to layered depth right in the browser, and still works."
+  ]
+ },
+ {
+  "id": "s12",
+  "title": "Ending",
+  "lines": [
+   "One photo, one space.",
+   "Bring your memories back to life, and let a frozen moment breathe again.",
+   "Give every photo depth."
+  ]
+ }
+]

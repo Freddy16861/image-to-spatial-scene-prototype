@@ -1,0 +1,7 @@
+{
+ "speaker": "Serena",
+ "concurrency": 4,
+ "language": "English",
+ "max_new_tokens": 2048,
+ "instruct": "Speak a little fast, like a tech YouTuber explaining a product. Natural and relaxed, not exaggerated."
+}
