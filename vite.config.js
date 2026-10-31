@@ -43,12 +43,12 @@ function saveCapturesPlugin() {
   }
 }
 
-// The local GPU service (depth-service, 127.0.0.1:8765) is reached as /gpu/*
+// The local GPU service (depth-service, 127.0.0.1:8767) is reached as /gpu/*
 // on the app's own origin. Same-origin keeps it clear of CORS and of the
 // cross-origin isolation above, and the app never hardcodes a port.
 const gpuProxy = {
   '/gpu': {
-    target: 'http://127.0.0.1:8765',
+    target: 'http://127.0.0.1:8767',
     changeOrigin: true,
     rewrite: (path) => path.replace(/^\/gpu/, '')
   }
@@ -63,8 +63,13 @@ export default {
     // venv, and launcher logs. Watching them is pure cost, and a browser
     // download landing in verification/outputs (a locked .crdownload) crashed
     // the dev server with EBUSY. They are still SERVED; only HMR ignores them.
+    // video_intro is the separate intro-video project (~65k files, ~20GB of
+    // renders); crawling it at startup froze the dev server for 30s+.
     watch: {
-      ignored: ['**/verification/**', '**/depth-service/**', '**/.local-server/**', '**/.beads/**']
+      ignored: [
+        '**/verification/**', '**/depth-service/**', '**/.local-server/**', '**/.beads/**',
+        '**/video_intro/**', '**/dist/**', '**/legacy/**', '**/validation/**', '**/screenshots/**'
+      ]
     }
   },
   preview: { headers: isolationHeaders, proxy: gpuProxy },
@@ -81,7 +86,12 @@ export default {
   // Both the default entry and the /webgpu subpath are listed: lama.js imports
   // the latter, because in 1.20 the default bundle has the WebGPU execution
   // provider compiled out.
+  //
+  // entries: by default the dep scan crawls every .html in the project, which
+  // includes the intro-video compositions under video_intro/. Only the app's
+  // own two pages matter.
   optimizeDeps: {
+    entries: ['index.html', 'compare.html'],
     exclude: ['onnxruntime-web', 'onnxruntime-web/webgpu']
   }
 }

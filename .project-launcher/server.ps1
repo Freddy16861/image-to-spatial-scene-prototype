@@ -65,7 +65,7 @@ function Get-Listeners([int]$port) {
 function Test-Health($service) {
   if (-not $service.url) { return (Get-Listeners ([int]$service.port)).Count -gt 0 }
   try {
-    $response = Invoke-WebRequest -Uri $service.url -UseBasicParsing -TimeoutSec 2
+    $response = Invoke-WebRequest -Uri $service.url -UseBasicParsing -TimeoutSec 10
     if ($response.StatusCode -ne 200) { return $false }
     if ($service.marker -and -not $response.Content.Contains([string]$service.marker)) { return $false }
     return $true
@@ -105,6 +105,7 @@ try {
   if ($live.Count -gt 0) {
     foreach ($service in @($config.services)) {
       $record = @($live | Where-Object { $_.id -eq $service.id })
+      if ($record.Count -eq 1 -and $service.background -and -not (Test-Health $service)) { continue }
       if ($record.Count -ne 1 -or -not (Test-Health $service) -or -not (Test-ListenerOwnership $service $record[0])) {
         throw ('已有服务尚未健康就绪，请查看日志，或先运行 stop-server.bat：' + $runtimeRoot)
       }
@@ -143,7 +144,14 @@ try {
     $record = @{ id=$service.id; processId=$child.Id; startTicks=$child.StartTime.ToUniversalTime().Ticks.ToString(); commandLine=$native.CommandLine }
     $startedHere += $record
     Save-State $startedHere
-    $deadline = [DateTime]::UtcNow.AddSeconds(35)
+  }
+  # Services marked background (the torch GPU service: cold imports can take most
+  # of a minute after a reboot) keep starting on their own; the page polls them.
+  foreach ($service in @($config.services | Where-Object { -not $_.background })) {
+    $record = @($startedHere | Where-Object { $_.id -eq $service.id })[0]
+    $stderr = Join-Path $runtimeRoot ($service.id + '.stderr.log')
+    $startSeconds = if ($service.startTimeoutSeconds) { [int]$service.startTimeoutSeconds } else { 35 }
+    $deadline = [DateTime]::UtcNow.AddSeconds($startSeconds)
     $healthy = $false
     while ([DateTime]::UtcNow -lt $deadline) {
       if (-not (Get-VerifiedProcess $record)) { throw ('服务已退出，请查看：' + $stderr) }
