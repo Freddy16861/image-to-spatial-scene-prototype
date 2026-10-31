@@ -67,7 +67,7 @@ LDI 不为 0 是因为画布重采样和裁切处露出后层；SHARP 多出来�
 ## 复现
 
 ```bash
-start-server.bat                                   # 前端 :5180 + 深度服务 :8765
+start-server.bat                                   # 前端 :5180 + 深度服务 :8767
 cd depth-service && .venv/Scripts/python export_splats.py && cd ..
 node verification/capture-ldi-vs-sharp.mjs         # 无头 Chrome，写 outputs/ldi-vs-sharp/
 ```

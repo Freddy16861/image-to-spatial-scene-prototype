@@ -16,6 +16,8 @@
 // - WebGPU status: static FAIL (NonZero/Round unsupported) and Node WebGPU
 //   backend could not be created; do not report it as WebGPU.
 
+import { t } from '../i18n/index.js'
+
 const WEIGHT_URL = '/models/mi-gan/migan_pipeline_v2.onnx'
 const MODEL_SIDE = 512
 
@@ -64,7 +66,7 @@ async function inpaintMigan(pixels, hole, width, height, onProgress) {
   for (let i = 0; i < hole.length; i += 1) holeCount += hole[i] ? 1 : 0
   if (holeCount === 0) return Uint8ClampedArray.from(pixels)
 
-  onProgress?.({ stage: 'migan', text: '加载 onnxruntime-web / WASM' })
+  onProgress?.({ stage: 'migan', text: t('inpaint.loadOrtWasm') })
   const ort = await import('onnxruntime-web')
   configureOrt(ort)
   const session = await loadSession(ort, onProgress)
@@ -87,7 +89,7 @@ async function inpaintMigan(pixels, hole, width, height, onProgress) {
     }
   }
 
-  onProgress?.({ stage: 'migan', text: 'MI-GAN WASM 推理中' })
+  onProgress?.({ stage: 'migan', text: t('inpaint.inferMigan') })
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
 
   const feeds = {
@@ -107,12 +109,12 @@ async function loadSession(ort, onProgress) {
   if (sessionPromise) return sessionPromise
 
   sessionPromise = (async () => {
-    onProgress?.({ stage: 'migan', text: `下载权重 ${WEIGHT_URL}` })
+    onProgress?.({ stage: 'migan', text: t('inpaint.download', { url: WEIGHT_URL }) })
     const response = await fetch(WEIGHT_URL)
-    if (!response.ok) throw new Error(`MI-GAN 权重不可用：${WEIGHT_URL} (${response.status})`)
+    if (!response.ok) throw new Error(t('err.miganMissing', { url: WEIGHT_URL, status: response.status }))
     const buffer = await response.arrayBuffer()
 
-    onProgress?.({ stage: 'migan', text: '创建 WASM 推理会话' })
+    onProgress?.({ stage: 'migan', text: t('inpaint.sessionWasm') })
     activeBackend = 'wasm'
     return ort.InferenceSession.create(buffer, { executionProviders: ['wasm'] })
   })().catch((error) => {

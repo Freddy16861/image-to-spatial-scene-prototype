@@ -29,7 +29,7 @@ npm install
 cd depth-service && uv sync
 ```
 
-之后双击根目录 **`start-server.bat`**：后台启动前端（Vite，`http://127.0.0.1:5180/`）和本地 GPU 服务（`http://127.0.0.1:8765/`，前端经 `/gpu` 代理访问），两者都就绪后自动打开浏览器。重复双击会复用已在运行的进程。双击 **`stop-server.bat`** 停止，只结束本项目启动的进程。日志在 `.local-server/`。
+之后双击根目录 **`start-server.bat`**：后台启动前端（Vite，`http://127.0.0.1:5180/`）和本地 GPU 服务（`http://127.0.0.1:8767/`，前端经 `/gpu` 代理访问；不用 8765，那是 Pulse_Radar 登录自启占用的端口），两者都就绪后自动打开浏览器。重复双击会复用已在运行的进程。双击 **`stop-server.bat`** 停止，只结束本项目启动的进程。日志在 `.local-server/`。
 
 - GPU 服务启动后在后台预热 MoGe-2 + SHARP（约 30 秒、常驻约 5GB 显存），之后每张图约 5–7 秒出结果。SHARP 权重 2.6GB，首次运行自动下载。
 - 只启动前端（`npm run dev`）也能用：探测不到 GPU 服务时自动走浏览器 LDI。
@@ -63,6 +63,12 @@ cd depth-service && uv sync
 | 只看背景层 | 单独检查合成出来的背景 | 实时 |
 | 显示深度图 | 用灰度显示视差 | 实时 |
 
+## 界面语言
+
+默认英语。右上角下拉框可切换 English / 简体中文 / 日本語 / 한국어 / Español / Français / Deutsch / العربية，切换即时生效、不会丢掉当前场景；选择记在浏览器里，首页和对比页共用。阿拉伯语从右到左显示，整页镜像：样式表只用逻辑属性（`margin-inline-start`、`border-inline-end` 等），不要再写 `left` / `right`。
+
+文案都在 `src/i18n/locales/<语言>.js`，`en.js` 是基准，缺的键自动回退英语。新增语言：复制 `en.js` 翻译后，在 `src/i18n/index.js` 的 `LANGUAGES` 里登记一行（从右到左的语言加 `dir: 'rtl'`）。控制台日志和诊断输出不翻译。
+
 ## 结构
 
 ```text
@@ -79,6 +85,7 @@ src/
 │  ├─ LdiScene.js              双层场景
 │  └─ buildLdiGeometry.js      网格与深度断裂裁切
 ├─ shaders/ldi.glsl.js         透视反投影
+├─ i18n/                       界面多语言（index.js + locales/）
 └─ ui/createInterface.js       覆盖层 UI
 
 legacy/                        v1 的点云 / Scatter / 手绘分层，仅存档

@@ -1,4 +1,4 @@
-// Seamless looping WebM export.
+// Seamless looping MP4 (WebM fallback) export.
 //
 // This is the only form this kind of product reliably ships in. A still is not
 // convincing and free camera control always finds the angle where the synthesis
@@ -15,15 +15,28 @@
 // the loop. Explicit frames make the CONTENT independent of render speed; the
 // TIMING still needs pacing, see below.
 
-const MIME_CANDIDATES = [
-  'video/webm;codecs=vp9',
-  'video/webm;codecs=vp8',
-  'video/webm'
-]
+import { t } from '../i18n/index.js'
 
-export function pickMimeType() {
+const MIME_BY_FORMAT = {
+  mp4: ['video/mp4;codecs=avc1', 'video/mp4'],
+  webm: ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']
+}
+
+// The requested format first; if this browser cannot write it, fall back to
+// the other one rather than failing the export.
+export function pickMimeType(format = 'mp4') {
   if (typeof MediaRecorder === 'undefined') return null
-  return MIME_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type)) ?? null
+  const order = format === 'webm' ? ['webm', 'mp4'] : ['mp4', 'webm']
+  const candidates = order.flatMap((key) => MIME_BY_FORMAT[key])
+  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? null
+}
+
+export function formatSupported(format) {
+  return typeof MediaRecorder !== 'undefined' && MIME_BY_FORMAT[format].some((type) => MediaRecorder.isTypeSupported(type))
+}
+
+export function extensionFor(mimeType) {
+  return mimeType?.startsWith('video/mp4') ? 'mp4' : 'webm'
 }
 
 export function isSupported() {
@@ -36,17 +49,18 @@ export async function recordLoop({
   seconds = 4,
   fps = 30,
   bitrate = 12_000_000,
+  format = 'mp4',
   onProgress
 }) {
-  const mimeType = pickMimeType()
+  const mimeType = pickMimeType(format)
   if (!mimeType) {
-    throw new Error('这个浏览器不支持 MediaRecorder / WebM 录制')
+    throw new Error(t('err.recordUnsupported'))
   }
 
   const totalFrames = Math.max(2, Math.round(seconds * fps))
   const stream = canvas.captureStream(0)
   const track = stream.getVideoTracks()[0]
-  if (!track) throw new Error('无法从 canvas 取得视频轨道')
+  if (!track) throw new Error(t('err.recordNoTrack'))
 
   const chunks = []
   const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: bitrate })
@@ -56,7 +70,7 @@ export async function recordLoop({
 
   const finished = new Promise((resolve, reject) => {
     recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }))
-    recorder.onerror = (event) => reject(event.error ?? new Error('录制失败'))
+    recorder.onerror = (event) => reject(event.error ?? new Error(t('err.recordFailed')))
   })
 
   recorder.start()

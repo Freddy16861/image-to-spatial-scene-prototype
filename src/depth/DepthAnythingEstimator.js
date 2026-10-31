@@ -1,5 +1,6 @@
 import { pipeline, RawImage } from '@huggingface/transformers'
 import { resizeImageToCanvas } from './resizeImageToCanvas.js'
+import { t } from '../i18n/index.js'
 
 // Base is the default. It roughly doubles inference time (5-6s vs 2-3s on a
 // warm cache) but produces noticeably tighter object boundaries, which is what
@@ -63,7 +64,7 @@ export class DepthAnythingEstimator {
       // different model than the one selected.
       fallbackReason = error?.message ?? String(error)
       console.warn(`[depth] ${DEPTH_MODELS[requested].label} 加载失败，回退 Small：`, fallbackReason)
-      options.onStatus?.({ text: `${DEPTH_MODELS[requested].label} 不可用，回退 Small` })
+      options.onStatus?.({ text: t('depth.modelFallback', { model: DEPTH_MODELS[requested].label }) })
       modelKey = 'small'
       estimator = await this.load('small', options.onStatus)
     }
@@ -119,7 +120,7 @@ async function createPipeline(model, onStatus) {
     const where = attempt.device ?? 'wasm'
     const what = attempt.dtype ?? 'default'
     try {
-      onStatus?.({ text: `加载 ${model.label}（${what} / ${where}）` })
+      onStatus?.({ text: t('depth.loading', { model: model.label, what, where }) })
       return await pipeline('depth-estimation', model.id, {
         ...attempt,
         progress_callback: createProgressCallback(onStatus, model)
@@ -131,7 +132,7 @@ async function createPipeline(model, onStatus) {
       console.warn(`[depth] ${model.id} ${what}/${where} 失败：`, error?.message ?? error)
     }
   }
-  throw lastError ?? new Error(`无法加载 ${model.id}`)
+  throw lastError ?? new Error(t('err.loadModel', { model: model.id }))
 }
 
 function createProgressCallback(onStatus, model) {
@@ -141,7 +142,7 @@ function createProgressCallback(onStatus, model) {
     if (progress.status === 'progress' && typeof progress.progress === 'number') {
       const mb = progress.total ? (progress.total / 1048576).toFixed(0) : model.approxMb
       onStatus({
-        text: `下载 ${progress.file ?? ''} ${Math.round(progress.progress)}%（约 ${mb}MB）`,
+        text: t('depth.download', { file: progress.file ?? '', pct: Math.round(progress.progress), mb }),
         progress: progress.progress / 100
       })
       return

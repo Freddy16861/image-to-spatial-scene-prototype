@@ -47,7 +47,7 @@ node verification/compare-depth-models.mjs         # 汇总表 + verification/ou
 由根目录 `start-server.bat` 和前端一起启动，也可以单独运行：
 
 ```bash
-.venv/Scripts/python -m uvicorn depth_service.server:app --host 127.0.0.1 --port 8765
+.venv/Scripts/python -m uvicorn depth_service.server:app --host 127.0.0.1 --port 8767
 ```
 
 ```text

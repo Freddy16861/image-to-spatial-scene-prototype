@@ -1,26 +1,27 @@
 // App UI. Controls are declared as data so each one knows whether
 // it is free (uniform update) or expensive (CPU rebuild / re-inference).
+// Their wording lives in src/i18n: `ctl.<key>` and `ctl.<key>.<option value>`.
 
 import { FOV_MAX, FOV_MIN } from '../config/parallaxBudget.js'
 import { createMotionBar } from './createMotionBar.js'
 import { SAMPLES } from '../config/samples.js'
+import { formatSupported } from '../export/recordLoop.js'
+import { applyTranslations, createLanguageSelect, onLanguageChange, t, text } from '../i18n/index.js'
 
 const CONTROLS = [
   {
     key: 'renderEngine',
-    label: '渲染方式',
     type: 'select',
     cost: 'reload',
     options: [
-      { value: 'auto', label: '自动（有 GPU 服务用 SHARP）' },
-      { value: 'sharp', label: 'SHARP 3D 高斯（本机 GPU）' },
-      { value: 'ldi', label: 'LDI（浏览器，无需 GPU）' }
+      { value: 'auto' },
+      { value: 'sharp' },
+      { value: 'ldi' }
     ]
   },
-  { key: 'depthStrength', label: '立体强度', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
+  { key: 'depthStrength', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
   {
     key: 'perspective',
-    label: '透视视野',
     type: 'range',
     min: FOV_MIN,
     max: FOV_MAX,
@@ -30,80 +31,75 @@ const CONTROLS = [
   },
   // 运动方式 moved to the on-canvas control bar (createMotionBar.js) — it is
   // adjusted while watching the image, so it does not belong in a side list.
-  { key: 'motionAmount', label: '运动幅度', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
-  { key: 'motionSpeed', label: '运动速度', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
-  { key: 'autoMotion', label: '自动运镜', type: 'toggle', cost: 'live' },
-  { key: 'safeMotion', label: '智能安全幅度', type: 'toggle', cost: 'live' },
-  { key: 'subjectLock', label: '主体锁定', type: 'toggle', cost: 'live' },
+  { key: 'motionAmount', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
+  { key: 'motionSpeed', type: 'range', min: 0, max: 1, step: 0.01, cost: 'live' },
+  { key: 'autoMotion', type: 'toggle', cost: 'live' },
+  { key: 'safeMotion', type: 'toggle', cost: 'live' },
+  { key: 'subjectLock', type: 'toggle', cost: 'live' },
   // Max 1.5, not 3: past ~1.0 each extra percent of silhouette cutting costs
   // several times as much false cutting inside cluttered objects. 3.0 only
   // produced confetti. See the trade-off table in settings.js.
-  { key: 'cutSensitivity', label: '裁切灵敏度', type: 'range', min: 0.2, max: 1.5, step: 0.05, cost: 'rebuild' },
+  { key: 'cutSensitivity', type: 'range', min: 0.2, max: 1.5, step: 0.05, cost: 'rebuild' },
   // Was a hidden constant. A switch that silently decides whether the whole
   // LDI works has no business being invisible.
-  { key: 'cutNearestLayer', label: '照片层参与裁切', type: 'toggle', cost: 'rebuild' },
-  { key: 'fillStrength', label: '遮挡补全', type: 'range', min: 0.5, max: 1.3, step: 0.05, cost: 'rebuild' },
-  { key: 'depthSmooth', label: '深度平滑', type: 'range', min: 0, max: 1, step: 0.05, cost: 'rebuild' },
+  { key: 'cutNearestLayer', type: 'toggle', cost: 'rebuild' },
+  { key: 'fillStrength', type: 'range', min: 0.5, max: 1.3, step: 0.05, cost: 'rebuild' },
+  { key: 'depthSmooth', type: 'range', min: 0, max: 1, step: 0.05, cost: 'rebuild' },
   {
     key: 'depthFilter',
-    label: '深度滤波',
     type: 'select',
     cost: 'rebuild',
     options: [
-      { value: 'guided', label: 'Guided（RGB 引导）' },
-      { value: 'bilateral', label: 'Bilateral（仅深度）' }
+      { value: 'guided' },
+      { value: 'bilateral' }
     ]
   },
   {
     key: 'layerCount',
-    label: '分层数',
     type: 'select',
     cost: 'rebuild',
     options: [
-      { value: '2', label: '2 层' },
-      { value: '3', label: '3 层（默认）' },
-      { value: '4', label: '4 层' }
+      { value: '2' },
+      { value: '3' },
+      { value: '4' }
     ],
     parse: Number
   },
   {
     key: 'inpainter',
-    label: '空洞填充',
     type: 'select',
     cost: 'inpaint',
     options: [
-      { value: 'auto', label: 'Auto（自动）' },
-      { value: 'patchmatch', label: 'PatchMatch（默认）' },
-      { value: 'migan', label: 'MI-GAN（真实 ONNX / WASM）' },
-      { value: 'bfs', label: '推填（最快）' },
-      { value: 'lama', label: 'LaMa（真实 ONNX，约 200MB）' }
+      { value: 'auto' },
+      { value: 'patchmatch' },
+      { value: 'migan' },
+      { value: 'bfs' },
+      { value: 'lama' }
     ]
   },
   {
     key: 'depthModel',
-    label: '深度模型',
     type: 'select',
     cost: 'reload',
     options: [
-      { value: 'base', label: 'V2 Base（约 100MB）' },
-      { value: 'small', label: 'V2 Small（约 50MB）' }
+      { value: 'base' },
+      { value: 'small' }
     ]
   },
   {
     key: 'quality',
-    label: '解析质量',
     type: 'select',
     cost: 'reload',
     options: [
-      { value: 'low', label: '低 512px' },
-      { value: 'medium', label: '中 768px' },
-      { value: 'high', label: '高 1024px' }
+      { value: 'low' },
+      { value: 'medium' },
+      { value: 'high' }
     ]
   },
-  { key: 'backgroundOnly', label: '只看背景层', type: 'toggle', cost: 'live' },
-  { key: 'showDepth', label: '显示深度图', type: 'toggle', cost: 'live' },
-  { key: 'showCutMask', label: '显示裁切 mask', type: 'toggle', cost: 'live' },
-  { key: 'showLayers', label: '显示分层', type: 'toggle', cost: 'live' }
+  { key: 'backgroundOnly', type: 'toggle', cost: 'live' },
+  { key: 'showDepth', type: 'toggle', cost: 'live' },
+  { key: 'showCutMask', type: 'toggle', cost: 'live' },
+  { key: 'showLayers', type: 'toggle', cost: 'live' }
 ]
 
 // Lucide-style line icons, currentColor stroke, sized by CSS.
@@ -135,6 +131,11 @@ const escapeHtml = (text) =>
 //
 //   home    — what this is, service status, upload, samples, this session's results
 //   viewer  — stage + camera-path toolbar, with render info / export / settings beside it
+//
+// Static text is tagged with data-i18n and re-translated in place. Dynamic
+// text (status, HUD, title, GPU state…) is kept as the last value passed in —
+// a string or a thunk — and re-rendered when the language changes, so
+// switching never needs a reload that would throw away the current scene.
 export function createInterface(root, settings, handlers) {
   const shell = document.createElement('div')
   shell.className = 'app-shell'
@@ -142,56 +143,58 @@ export function createInterface(root, settings, handlers) {
     <aside class="sidebar">
       <button class="brand" data-nav="home" type="button">
         <span class="brand-icon">${icon('cube', 22)}</span>
-        <span>Fredepth<small>单张照片 → 3D 空间</small></span>
+        <span>Fredepth<small data-i18n="brand.tagline"></small></span>
       </button>
 
-      <div class="nav-label">工作区</div>
-      <button class="nav active" data-nav="home" type="button">${icon('home')}<span>首页</span></button>
-      <button class="nav" data-nav="viewer" type="button" disabled>${icon('play')}<span>预览与导出</span><span class="count" data-recent-count hidden>0</span></button>
+      <div class="nav-label" data-i18n="nav.workspace"></div>
+      <button class="nav active" data-nav="home" type="button">${icon('home')}<span data-i18n="nav.home"></span></button>
+      <button class="nav" data-nav="viewer" type="button" disabled>${icon('play')}<span data-i18n="nav.viewer"></span><span class="count" data-recent-count hidden>0</span></button>
 
-      <div class="nav-label">工具</div>
-      <a class="nav" href="/compare.html" target="_blank" rel="noopener">${icon('split')}<span>LDI vs SHARP 对比</span></a>
+      <div class="nav-label" data-i18n="nav.tools"></div>
+      <a class="nav" href="/compare.html" target="_blank" rel="noopener">${icon('split')}<span data-i18n="nav.compare"></span></a>
 
       <div class="sidebar-bottom">
         <span class="dot gray" data-gpu-dot></span>
-        <span data-gpu-title>检测 GPU 服务…</span>
-        <small data-gpu-detail>图片只在这台电脑上处理</small>
+        <span data-gpu-title></span>
+        <small data-gpu-detail></small>
       </div>
     </aside>
 
     <main class="main">
       <header class="topbar">
-        <div class="breadcrumb" data-crumb>首页</div>
-        <p class="slogan"><strong>Give every photo depth.</strong><span>让照片，不止于平面。</span></p>
-        <div class="local-badge">${icon('shield', 14)}LOCAL ONLY</div>
+        <div class="breadcrumb" data-crumb></div>
+        <p class="slogan"><strong dir="ltr">Give every photo depth.</strong><span data-i18n="slogan.sub"></span></p>
+        <div class="topbar-end" data-topbar-end>
+          <div class="local-badge">${icon('shield', 14)}LOCAL ONLY</div>
+        </div>
       </header>
 
       <div class="content">
         <section class="page" data-page="home">
           <div class="page-title">
             <div>
-              <h1>把一张照片变成可以走进去的空间</h1>
-              <p class="muted">本机 GPU 用 SHARP 重建 3D 高斯；没有 GPU 服务时在浏览器里用分层深度（LDI）回退。生成后选运镜，导出无缝循环视频。</p>
+              <h1 data-i18n="home.title"></h1>
+              <p class="muted" data-i18n="home.lead"></p>
             </div>
           </div>
 
           <div class="home-layout">
             <div class="home-main">
-              <div class="dropzone" data-dropzone tabindex="0" role="button" aria-label="上传图片">
+              <div class="dropzone" data-dropzone tabindex="0" role="button" data-i18n-aria="drop.aria">
                 <span class="dropzone-icon">${icon('image', 28)}</span>
-                <h2>把照片拖到这里</h2>
-                <p class="muted">或点击选择 · JPG / PNG / WEBP</p>
-                <button class="primary" type="button" data-pick>${icon('upload', 16)}选择图片</button>
+                <h2 data-i18n="drop.title"></h2>
+                <p class="muted" data-i18n="drop.hint"></p>
+                <button class="primary" type="button" data-pick>${icon('upload', 16)}<span data-i18n="drop.pick"></span></button>
                 <ul class="tips">
-                  <li><span class="dot"></span>有前后景层次的照片效果最好：人和背景、街景、桌上的物件</li>
-                  <li><span class="dot gray"></span>正面平拍的墙面、文档、店招几乎没有深度，出不来视差</li>
+                  <li><span class="dot"></span><span data-i18n="drop.tipGood"></span></li>
+                  <li><span class="dot gray"></span><span data-i18n="drop.tipBad"></span></li>
                 </ul>
               </div>
 
               <div class="samples-block">
                 <div class="section-head">
-                  <h2>示例照片</h2>
-                  <span class="muted">点一下直接生成 · 来自 Wikimedia Commons</span>
+                  <h2 data-i18n="samples.title"></h2>
+                  <span class="muted" data-i18n="samples.hint"></span>
                 </div>
                 <div class="sample-grid" data-samples></div>
               </div>
@@ -199,31 +202,31 @@ export function createInterface(root, settings, handlers) {
 
             <aside class="home-side">
               <div class="stats">
-                <div><span>渲染引擎</span><strong data-stat-engine>检测中</strong><small data-stat-engine-note>&nbsp;</small></div>
-                <div><span>本机 GPU</span><strong class="stat-text" data-stat-gpu>—</strong><small data-stat-gpu-note>&nbsp;</small></div>
-                <div><span>本次已生成</span><strong data-stat-count>0</strong><small>张</small></div>
-                <div><span>平均就绪</span><strong data-stat-time>—</strong><small>从上传到可交互</small></div>
+                <div><span data-i18n="stats.engine"></span><strong data-stat-engine></strong><small data-stat-engine-note>&nbsp;</small></div>
+                <div><span data-i18n="stats.gpu"></span><strong class="stat-text" data-stat-gpu dir="ltr">—</strong><small data-stat-gpu-note>&nbsp;</small></div>
+                <div><span data-i18n="stats.count"></span><strong data-stat-count>0</strong><small data-i18n="stats.countUnit"></small></div>
+                <div><span data-i18n="stats.avg"></span><strong data-stat-time>—</strong><small data-i18n="stats.avgNote"></small></div>
               </div>
 
               <div class="panel steps">
-                <h2>怎么生成</h2>
+                <h2 data-i18n="steps.title"></h2>
                 <ol>
-                  <li><b>1</b><div><strong>估计相机视野</strong><small>MoGe-2 从照片推算 FOV，静止时与原图对齐</small></div></li>
-                  <li><b>2</b><div><strong>重建 3D 高斯</strong><small>SHARP 一次前馈得到约 117 万个高斯，含被遮挡部分</small></div></li>
-                  <li><b>3</b><div><strong>运镜与导出</strong><small>9 种预设运镜，按周期录制，首尾无缝</small></div></li>
+                  <li><b>1</b><div><strong data-i18n="steps.1.title"></strong><small data-i18n="steps.1.desc"></small></div></li>
+                  <li><b>2</b><div><strong data-i18n="steps.2.title"></strong><small data-i18n="steps.2.desc"></small></div></li>
+                  <li><b>3</b><div><strong data-i18n="steps.3.title"></strong><small data-i18n="steps.3.desc"></small></div></li>
                 </ol>
-                <p class="footnote">无 NVIDIA 显卡或服务未启动时，自动改用浏览器内 Depth Anything + LDI。</p>
+                <p class="footnote" data-i18n="steps.footnote"></p>
               </div>
 
               <div class="panel recents">
                 <div class="panel-heading">
-                  <h3>本次生成</h3>
-                  <span class="muted">关闭页面后清空</span>
+                  <h3 data-i18n="recents.title"></h3>
+                  <span class="muted" data-i18n="recents.note"></span>
                 </div>
                 <div class="recent-grid" data-recents>
                   <div class="empty compact" data-recent-empty>
                     ${icon('film', 26)}
-                    <p>还没有生成过。上传一张照片或点一个示例试试。</p>
+                    <p data-i18n="recents.empty"></p>
                   </div>
                 </div>
               </div>
@@ -234,22 +237,22 @@ export function createInterface(root, settings, handlers) {
         <section class="page" data-page="viewer" hidden>
           <div class="page-title compact">
             <div>
-              <h1 data-viewer-title>预览</h1>
-              <p class="muted status-line" data-status>等待上传图片</p>
+              <h1 data-viewer-title></h1>
+              <p class="muted status-line" data-status dir="auto"></p>
             </div>
             <div class="title-actions">
-              <button type="button" data-recenter>${icon('target', 16)}回到正视</button>
-              <button type="button" data-shot title="把当前画面存成 PNG">${icon('camera', 16)}存图</button>
-              <button class="primary" type="button" data-pick>${icon('upload', 16)}换一张</button>
+              <button type="button" data-recenter>${icon('target', 16)}<span data-i18n="viewer.recenter"></span></button>
+              <button type="button" data-shot data-i18n-title="viewer.shotTitle">${icon('camera', 16)}<span data-i18n="viewer.shot"></span></button>
+              <button class="primary" type="button" data-pick>${icon('upload', 16)}<span data-i18n="viewer.replace"></span></button>
             </div>
           </div>
 
           <div class="viewer-grid">
             <div class="panel stage-panel">
-              <section class="stage-frame" data-stage aria-label="效果预览"></section>
+              <section class="stage-frame" data-stage data-i18n-aria="viewer.stage"></section>
               <div class="legend" data-legend hidden>
-                <span><i style="background:#ff2d4a"></i>已裁切（洞由背景层填补）</span>
-                <span><i style="background:#ffd23d"></i>未裁切但跨深度大（会被拉成涂抹块）</span>
+                <span><i style="background:#ff2d4a"></i><span data-i18n="legend.cut"></span></span>
+                <span><i style="background:#ffd23d"></i><span data-i18n="legend.stretch"></span></span>
               </div>
               <div class="motion-host" data-motion-host></div>
             </div>
@@ -257,34 +260,37 @@ export function createInterface(root, settings, handlers) {
             <aside class="side-column">
               <div class="panel">
                 <div class="panel-heading">
-                  <h3>渲染信息</h3>
+                  <h3 data-i18n="info.title"></h3>
                   <span class="engine-badge" data-engine-badge>—</span>
                 </div>
                 <dl class="info-list" data-hud></dl>
               </div>
 
               <div class="panel">
-                <div class="panel-heading"><h3>导出循环视频</h3></div>
-                <p class="muted">录制当前运镜的一个完整周期，首尾无缝，WebM 格式。</p>
+                <div class="panel-heading"><h3 data-i18n="export.title"></h3></div>
+                <p class="muted" data-i18n="export.desc"></p>
                 <div class="export-row">
-                  <select data-seconds aria-label="循环时长">
-                    <option value="4">4 秒</option>
-                    <option value="6">6 秒</option>
-                    <option value="8" selected>8 秒</option>
-                    <option value="12">12 秒</option>
+                  <select data-seconds data-i18n-aria="export.secondsLabel">
+                    ${[4, 6, 8, 12]
+                      .map((n) => `<option value="${n}" data-i18n="export.seconds" data-i18n-vars='{"n":${n}}'></option>`)
+                      .join('')}
                   </select>
-                  <button class="primary grow" type="button" data-record>${icon('download', 16)}录制循环</button>
+                  <select data-format data-i18n-aria="export.formatLabel">
+                    <option value="mp4">MP4</option>
+                    <option value="webm">WebM</option>
+                  </select>
+                  <button class="primary grow" type="button" data-record></button>
                 </div>
-                <button class="link-button" type="button" data-fixture title="导出照片 + 原始深度，供 verification/visual-regression.mjs 复现">导出诊断包</button>
+                <button class="link-button" type="button" data-fixture data-i18n="export.fixture" data-i18n-title="export.fixtureTitle"></button>
               </div>
 
               <details class="panel settings" data-panel>
                 <summary>
-                  <h3>${icon('sliders', 16)}高级设置</h3>
-                  <span class="auto-badge" data-auto-badge>自动</span>
+                  <h3>${icon('sliders', 16)}<span data-i18n="settings.title"></span></h3>
+                  <span class="auto-badge" data-auto-badge></span>
                 </summary>
                 <div class="panel-body" data-controls>
-                  <button class="link-button restore" type="button" data-restore-auto>恢复自动参数</button>
+                  <button class="link-button restore" type="button" data-restore-auto data-i18n="settings.restore"></button>
                 </div>
               </details>
             </aside>
@@ -296,19 +302,21 @@ export function createInterface(root, settings, handlers) {
     <div class="busy" data-busy hidden>
       <div class="busy-card">
         <div class="spinner"></div>
-        <strong data-busy-title>处理中</strong>
-        <small data-busy-detail></small>
+        <strong data-busy-title></strong>
+        <small data-busy-detail dir="auto"></small>
         <div class="progress" data-progress hidden><i data-progress-bar></i></div>
       </div>
     </div>
 
-    <div class="drop-overlay" aria-hidden="true"><div>${icon('upload', 30)}<strong>松开即可上传</strong></div></div>
+    <div class="drop-overlay" aria-hidden="true"><div>${icon('upload', 30)}<strong data-i18n="drop.release"></strong></div></div>
     <input type="file" accept="image/jpeg,image/png,image/webp" hidden data-file />
   `
   root.append(shell)
 
   const query = (selector) => shell.querySelector(selector)
   const queryAll = (selector) => [...shell.querySelectorAll(selector)]
+
+  query('[data-topbar-end]').prepend(createLanguageSelect())
 
   const stageFrame = query('[data-stage]')
   const canvas = document.createElement('canvas')
@@ -343,16 +351,30 @@ export function createInterface(root, settings, handlers) {
     controlsHost.append(row)
   }
 
+  // The last dynamic values, re-rendered on language change.
+  const view = {
+    title: () => t('viewer.title'),
+    status: () => t('status.waiting'),
+    hud: null,
+    gpu: { state: 'checking' },
+    auto: true,
+    recording: 'idle',
+    busy: null
+  }
+
   // --- navigation ------------------------------------------------------------
   let page = 'home'
+  function renderCrumb() {
+    query('[data-crumb]').innerHTML =
+      page === 'home'
+        ? escapeHtml(t('nav.home'))
+        : `${escapeHtml(t('nav.home'))}<span>/</span>${escapeHtml(text(view.title))}`
+  }
   function showPage(next) {
     page = next
     for (const section of queryAll('[data-page]')) section.hidden = section.dataset.page !== next
     for (const nav of queryAll('.nav[data-nav]')) nav.classList.toggle('active', nav.dataset.nav === next)
-    query('[data-crumb]').innerHTML =
-      next === 'home'
-        ? '首页'
-        : `首页<span>/</span>${escapeHtml(query('[data-viewer-title]').textContent)}`
+    renderCrumb()
     // The stage only has a size once it is visible; let the app re-fit.
     requestAnimationFrame(() => handlers.onLayout?.())
   }
@@ -408,15 +430,18 @@ export function createInterface(root, settings, handlers) {
     const card = document.createElement('article')
     card.className = 'sample-card'
     card.innerHTML = `
-      <button type="button" class="sample-open" aria-label="用示例生成：${escapeHtml(sample.title)}">
+      <button type="button" class="sample-open" data-sample-open>
         <img src="/samples/${sample.file}" alt="" loading="lazy" />
-        <span class="sample-tag">${escapeHtml(sample.tag)}</span>
+        <span class="sample-tag" data-i18n="sample.${sample.id}.tag"></span>
       </button>
       <div class="sample-meta">
-        <strong>${escapeHtml(sample.title)}</strong>
-        <a href="${sample.page}" target="_blank" rel="noopener" title="© ${escapeHtml(sample.artist)} · ${escapeHtml(sample.license)} · Wikimedia Commons">© ${escapeHtml(sample.artist)} · ${escapeHtml(sample.license)}</a>
+        <strong data-i18n="sample.${sample.id}.title"></strong>
+        <a href="${sample.page}" target="_blank" rel="noopener" dir="ltr" title="© ${escapeHtml(sample.artist)} · ${escapeHtml(sample.license)} · Wikimedia Commons">© ${escapeHtml(sample.artist)} · ${escapeHtml(sample.license)}</a>
       </div>`
-    card.querySelector('.sample-open').addEventListener('click', () => handlers.onSample(sample))
+    const open = card.querySelector('[data-sample-open]')
+    open.addEventListener('click', () => handlers.onSample(sample))
+    open.setAttribute('aria-label', t('samples.use', { title: sampleTitle(sample) }))
+    open.dataset.sampleId = sample.id
     samplesHost.append(card)
   }
 
@@ -430,11 +455,125 @@ export function createInterface(root, settings, handlers) {
   secondsSelect.addEventListener('change', () => {
     settings.loopSeconds = Number(secondsSelect.value)
   })
+  const formatSelect = query('[data-format]')
+  for (const option of formatSelect.options) option.disabled = !formatSupported(option.value)
+  formatSelect.value = formatSupported(settings.exportFormat) ? settings.exportFormat : 'webm'
+  formatSelect.addEventListener('change', () => {
+    settings.exportFormat = formatSelect.value
+  })
   recordButton.addEventListener('click', () => handlers.onRecord())
 
   // --- recents -----------------------------------------------------------------
   const recentsHost = query('[data-recents]')
   let recentCount = 0
+  const recentLabels = []
+
+  // --- dynamic renderers ---------------------------------------------------------
+  function renderTitle() {
+    query('[data-viewer-title]').textContent = text(view.title)
+    renderCrumb()
+  }
+
+  function renderStatus() {
+    const value = text(view.status)
+    statusLabel.textContent = value
+    statusLabel.classList.toggle('warning', /⚠/.test(value))
+  }
+
+  function renderAuto() {
+    const badge = query('[data-auto-badge]')
+    badge.textContent = t(view.auto ? 'settings.auto' : 'settings.manual')
+    badge.classList.toggle('manual', !view.auto)
+  }
+
+  function renderRecord() {
+    if (view.recording === 'unsupported') {
+      recordButton.disabled = true
+      recordButton.title = t('err.recordUnsupported')
+      recordButton.textContent = t('export.unsupported')
+      return
+    }
+    const active = view.recording === 'active'
+    recordButton.disabled = active
+    recordButton.innerHTML = active
+      ? escapeHtml(t('export.recording'))
+      : `${icon('download', 16)}${escapeHtml(t('export.record'))}`
+  }
+
+  function renderBusy() {
+    if (!view.busy) return
+    busyTitle.textContent = text(view.busy.title)
+    busyDetail.textContent = text(view.busy.detail)
+  }
+
+  // view.hud = { engine: 'sharp' | 'ldi' | 'fallback', entries: () => [{ label, value, fps? }] }
+  function renderHud() {
+    if (!view.hud) return
+    const { engine, entries } = view.hud
+    const rows = text(entries)
+    engineBadge.textContent = t(engine === 'sharp' ? 'badge.sharp' : engine === 'fallback' ? 'badge.fallback' : 'badge.ldi')
+    engineBadge.title = rows.find((row) => row.engine)?.value ?? ''
+    engineBadge.className = `engine-badge ${engine === 'sharp' ? 'is-sharp' : engine === 'fallback' ? 'is-warn' : ''}`
+    // Keep the live FPS reading across re-renders.
+    const fps = hud.querySelector('[data-fps] dd')?.textContent
+    hud.innerHTML = rows
+      .filter((row) => !row.engine)
+      .map(
+        (row) =>
+          `<div${row.fps ? ' data-fps' : ''}><dt>${escapeHtml(row.label)}</dt><dd dir="auto">${escapeHtml(row.fps && fps ? fps : row.value)}</dd></div>`
+      )
+      .join('')
+  }
+
+  // { state: 'checking' | 'ready' | 'warming' | 'down', gpu, detail }
+  function renderGpu() {
+    const { state, gpu, detail } = view.gpu
+    const dot = query('[data-gpu-dot]')
+    dot.className = `dot ${state === 'ready' ? '' : state === 'down' ? 'red' : 'gray'}`
+    query('[data-gpu-title]').textContent = t(
+      state === 'ready' ? 'gpu.ready' : state === 'warming' ? 'gpu.warming' : state === 'down' ? 'gpu.down' : 'gpu.checking'
+    )
+    query('[data-gpu-detail]').textContent = detail === undefined ? t('gpu.localOnly') : text(detail)
+    query('[data-stat-engine]').textContent =
+      state === 'ready' || state === 'warming' ? 'SHARP' : state === 'down' ? 'LDI' : t('stats.checking')
+    query('[data-stat-engine-note]').textContent =
+      state === 'ready'
+        ? t('stats.engineReady')
+        : state === 'warming'
+          ? t('stats.engineWarming')
+          : state === 'down'
+            ? t('stats.engineDown')
+            : ' '
+    query('[data-stat-gpu]').textContent = gpu ? gpu.replace(/^NVIDIA (GeForce )?/, '') : '—'
+    query('[data-stat-gpu-note]').textContent = gpu ? 'CUDA' : state === 'down' ? t('stats.gpuDown') : ' '
+  }
+
+  function renderSamples() {
+    for (const button of queryAll('[data-sample-id]')) {
+      const sample = SAMPLES.find((item) => item.id === button.dataset.sampleId)
+      button.setAttribute('aria-label', t('samples.use', { title: sampleTitle(sample) }))
+    }
+  }
+
+  function renderRecents() {
+    for (const { node, label } of recentLabels) node.textContent = text(label)
+  }
+
+  function renderAll() {
+    applyTranslations(shell)
+    motionBar.translate()
+    renderTitle()
+    renderStatus()
+    renderAuto()
+    renderRecord()
+    renderBusy()
+    renderHud()
+    renderGpu()
+    renderSamples()
+    renderRecents()
+  }
+  renderAll()
+  onLanguageChange(renderAll)
 
   return {
     canvas,
@@ -448,9 +587,10 @@ export function createInterface(root, settings, handlers) {
       viewerNav.disabled = false
       showPage('viewer')
     },
-    setTitle(text) {
-      query('[data-viewer-title]').textContent = text
-      if (page === 'viewer') showPage('viewer')
+    // Dynamic text setters take a string or a thunk; see renderAll().
+    setTitle(value) {
+      view.title = value
+      renderTitle()
     },
     setLegendVisible(visible) {
       query('[data-legend]').hidden = !visible
@@ -462,79 +602,64 @@ export function createInterface(root, settings, handlers) {
       for (const [key, sync] of controlNodes) sync(current[key])
     },
     setAutoState(auto) {
-      const badge = query('[data-auto-badge]')
-      badge.textContent = auto ? '自动' : '手动'
-      badge.classList.toggle('manual', !auto)
+      view.auto = auto
+      renderAuto()
     },
     setMotionBarVisible(visible) {
       motionBar.setVisible(visible)
     },
     setRecording(active) {
-      recordButton.disabled = active
-      recordButton.innerHTML = active ? '录制中…' : `${icon('download', 16)}录制循环`
+      if (view.recording === 'unsupported') return
+      view.recording = active ? 'active' : 'idle'
+      renderRecord()
     },
-    disableRecording(reason) {
-      recordButton.disabled = true
-      recordButton.title = reason
-      recordButton.textContent = '不支持录制'
+    disableRecording() {
+      view.recording = 'unsupported'
+      renderRecord()
     },
-    setStatus(text) {
-      statusLabel.textContent = text
-      statusLabel.classList.toggle('warning', /⚠/.test(text))
+    setStatus(value) {
+      view.status = value
+      renderStatus()
     },
     setBusy(title, detail) {
       if (!title) {
+        view.busy = null
         busy.hidden = true
         progress.hidden = true
         return
       }
+      view.busy = { title, detail: detail || '' }
       busy.hidden = false
-      busyTitle.textContent = title
-      busyDetail.textContent = detail || ''
       progress.hidden = true
+      renderBusy()
     },
     setBusyDetail(update) {
-      if (typeof update === 'string' || update == null) {
-        busyDetail.textContent = update || ''
+      if (typeof update === 'string' || typeof update === 'function' || update == null) {
+        if (view.busy) view.busy.detail = update || ''
+        busyDetail.textContent = text(update)
         return
       }
-      busyDetail.textContent = update.text || ''
+      if (view.busy) view.busy.detail = update.text || ''
+      busyDetail.textContent = text(update.text)
       if (typeof update.progress === 'number') {
         progress.hidden = false
         progressBar.style.width = `${Math.round(Math.min(1, update.progress) * 100)}%`
       }
     },
-    // entries[0] is the render engine; it also drives the badge.
-    setHud(entries) {
-      const [engine, ...rest] = entries
-      // Short label in the badge; the full wording is its tooltip.
-      const value = engine?.value ?? '—'
-      const sharp = /SHARP 3D/.test(value)
-      const warn = /⚠/.test(value)
-      engineBadge.textContent = sharp ? 'SHARP · GPU' : warn ? 'LDI · 回退' : /LDI/.test(value) ? 'LDI · 浏览器' : value
-      engineBadge.title = value
-      engineBadge.className = `engine-badge ${sharp ? 'is-sharp' : warn ? 'is-warn' : ''}`
-      hud.innerHTML = rest
-        .map((entry) => `<div${entry.label === 'FPS' ? ' data-fps' : ''}><dt>${escapeHtml(entry.label)}</dt><dd>${escapeHtml(entry.value)}</dd></div>`)
-        .join('')
+    // engine: 'sharp' | 'ldi' | 'fallback'. entries: a thunk returning
+    // [{ label, value, fps?, engine? }]; the `engine` row becomes the badge
+    // tooltip instead of a list row.
+    setHud(engine, entries) {
+      view.hud = { engine, entries }
+      renderHud()
     },
     setFps(fps) {
       const node = hud.querySelector('[data-fps] dd')
       if (node) node.textContent = String(fps)
     },
-    // { state: 'checking' | 'ready' | 'warming' | 'down', gpu, detail }
-    setGpuStatus({ state, gpu, detail }) {
-      const dot = query('[data-gpu-dot]')
-      dot.className = `dot ${state === 'ready' ? '' : state === 'down' ? 'red' : 'gray'}`
-      query('[data-gpu-title]').textContent =
-        state === 'ready' ? 'SHARP 就绪' : state === 'warming' ? 'SHARP 预热中' : state === 'down' ? '使用浏览器 LDI' : '检测 GPU 服务…'
-      query('[data-gpu-detail]').textContent = detail ?? ''
-      query('[data-stat-engine]').textContent =
-        state === 'ready' ? 'SHARP' : state === 'warming' ? 'SHARP' : state === 'down' ? 'LDI' : '检测中'
-      query('[data-stat-engine-note]').textContent =
-        state === 'ready' ? '本机 GPU · 3D 高斯' : state === 'warming' ? '模型预热中，首张会慢一些' : state === 'down' ? '浏览器回退' : ' '
-      query('[data-stat-gpu]').textContent = gpu ? gpu.replace(/^NVIDIA (GeForce )?/, '') : '—'
-      query('[data-stat-gpu-note]').textContent = gpu ? 'CUDA' : state === 'down' ? '未检测到 GPU 服务' : ' '
+    setGpuStatus(status) {
+      view.gpu = status
+      renderGpu()
     },
     setSessionStats({ count, averageSeconds }) {
       query('[data-stat-count]').textContent = String(count)
@@ -543,7 +668,7 @@ export function createInterface(root, settings, handlers) {
       badge.hidden = count === 0
       badge.textContent = String(count)
     },
-    // { thumbnail (data URL), label, engine, seconds, onOpen }
+    // { thumbnail (data URL), label (string or thunk), engine, seconds, onOpen }
     addRecent(item) {
       query('[data-recent-empty]')?.remove()
       recentCount += 1
@@ -553,14 +678,21 @@ export function createInterface(root, settings, handlers) {
       card.innerHTML = `
         <img src="${item.thumbnail}" alt="" />
         <span class="recent-meta">
-          <strong>${escapeHtml(item.label)}</strong>
+          <strong></strong>
           <small><span class="engine-chip ${item.engine === 'SHARP' ? 'is-sharp' : ''}">${escapeHtml(item.engine)}</span>${item.seconds.toFixed(1)}s</small>
         </span>`
+      const labelNode = card.querySelector('strong')
+      labelNode.textContent = text(item.label)
+      recentLabels.push({ node: labelNode, label: item.label })
       card.addEventListener('click', () => item.onOpen())
       recentsHost.prepend(card)
       return recentCount
     }
   }
+}
+
+export function sampleTitle(sample) {
+  return t(`sample.${sample.id}.title`)
 }
 
 function buildControl(control, settings, onChange) {
@@ -569,7 +701,9 @@ function buildControl(control, settings, onChange) {
 
   const name = document.createElement('span')
   name.className = 'control-label'
-  name.textContent = control.label
+  const nameText = document.createElement('span')
+  nameText.dataset.i18n = `ctl.${control.key}`
+  name.append(nameText)
   row.append(name)
 
   if (control.type === 'range') {
@@ -609,7 +743,7 @@ function buildControl(control, settings, onChange) {
     for (const option of control.options) {
       const element = document.createElement('option')
       element.value = option.value
-      element.textContent = option.label
+      element.dataset.i18n = `ctl.${control.key}.${option.value}`
       select.append(element)
     }
     select.value = String(settings[control.key])

@@ -24,6 +24,8 @@
 //   the texture in when this resolves.
 // - Runs ONCE per layer at load and bakes into a texture. Never per frame.
 
+import { t } from '../i18n/index.js'
+
 const WEIGHT_URL = '/models/lama_fp32.onnx'
 
 // LaMa is fully convolutional but the ONNX exports are commonly fixed at
@@ -173,7 +175,7 @@ async function inpaintLama(pixels, hole, width, height, onProgress) {
   const bounds = holeBounds(hole, width, height)
   if (!bounds) return Uint8ClampedArray.from(pixels)
 
-  onProgress?.({ stage: 'lama', text: '加载 onnxruntime-web' })
+  onProgress?.({ stage: 'lama', text: t('inpaint.loadOrt') })
   // MUST be the /webgpu subpath. In ort-web 1.20 the default entry
   // (ort.bundle.min.mjs) is a WASM-ONLY build with the WebGPU execution
   // provider compiled out — which is why asking for it returned
@@ -188,7 +190,7 @@ async function inpaintLama(pixels, hole, width, height, onProgress) {
   const coverage = ((bounds.w * bounds.h) / (width * height)) * 100
   onProgress?.({
     stage: 'lama',
-    text: `推理区域 ${bounds.w}×${bounds.h}（占全图 ${coverage.toFixed(0)}%）`
+    text: t('inpaint.region', { w: bounds.w, h: bounds.h, pct: coverage.toFixed(0) })
   })
 
   const { image, mask } = toModelInput(pixels, hole, width, bounds)
@@ -209,7 +211,7 @@ async function inpaintLama(pixels, hole, width, height, onProgress) {
   // and looks hung.
   onProgress?.({
     stage: 'lama',
-    text: activeBackend === 'wasm' ? '推理中（wasm 单线程，约 60-90 秒，期间界面会卡住）' : '推理中'
+    text: activeBackend === 'wasm' ? t('inpaint.inferWasm') : t('inpaint.infer')
   })
   await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
 
@@ -227,10 +229,10 @@ async function loadSession(ort, onProgress) {
   if (sessionPromise) return sessionPromise
 
   sessionPromise = (async () => {
-    onProgress?.({ stage: 'lama', text: `下载权重 ${WEIGHT_URL}` })
+    onProgress?.({ stage: 'lama', text: t('inpaint.download', { url: WEIGHT_URL }) })
     const response = await fetch(WEIGHT_URL)
     if (!response.ok) {
-      throw new Error(`权重不存在：${WEIGHT_URL}（${response.status}）`)
+      throw new Error(t('err.lamaMissing', { url: WEIGHT_URL, status: response.status }))
     }
     const buffer = await response.arrayBuffer()
 
@@ -240,7 +242,7 @@ async function loadSession(ort, onProgress) {
     // old code could not tell you which happened.
     for (const provider of ['webgpu', 'wasm']) {
       try {
-        onProgress?.({ stage: 'lama', text: `创建推理会话（${provider}）` })
+        onProgress?.({ stage: 'lama', text: t('inpaint.session', { provider }) })
         const session = await ort.InferenceSession.create(buffer, {
           executionProviders: [provider]
         })
@@ -256,7 +258,7 @@ async function loadSession(ort, onProgress) {
         console.warn(`[lama] ${provider} 后端不可用：`, error?.message ?? error)
       }
     }
-    throw new Error('没有可用的推理后端（webgpu 与 wasm 都失败）')
+    throw new Error(t('err.noBackend'))
   })().catch((error) => {
     sessionPromise = null
     throw error

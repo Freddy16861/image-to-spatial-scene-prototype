@@ -31,6 +31,7 @@ import { settings as appSettings, qualityPresets } from '../config/settings.js'
 import { analyzeAndConfigure, probeInputs } from '../depth/analyzeScene.js'
 import { prepareDepth } from '../depth/prepareDepth.js'
 import { LdiScene } from '../scene/LdiScene.js'
+import { applyTranslations, createLanguageSelect, onLanguageChange, t, text, tOr } from '../i18n/index.js'
 import '../styles.css'
 import './compare.css'
 
@@ -55,6 +56,17 @@ const ui = {
   splatCanvas: $('[data-splat]'),
   ldiCaption: $('[data-ldi-caption]'),
   splatCaption: $('[data-splat-caption]')
+}
+
+// Text shown in the status line and pane captions, as thunks so a language
+// switch can re-render them; see renderText().
+const captions = { status: () => t('cmp.loading'), ldi: 'LDI', splat: 'SHARP' }
+function renderText() {
+  ui.status.textContent = text(captions.status)
+  ui.ldiCaption.textContent = text(captions.ldi)
+  ui.splatCaption.textContent = text(captions.splat)
+  ui.play.textContent = t(state.playing ? 'cmp.pause' : 'cmp.play')
+  for (const option of ui.path.options) option.textContent = tOr(`path.${option.value}`, CAMERA_PATHS[option.value]?.label ?? option.value)
 }
 
 const photos = Object.values(splatInfo)
@@ -101,7 +113,7 @@ const state = {
 const params = new URLSearchParams(location.search)
 
 for (const slug of photos) ui.photo.add(new Option(slug, slug))
-for (const id of PATH_IDS) ui.path.add(new Option(CAMERA_PATHS[id].label ?? id, id))
+for (const id of PATH_IDS) ui.path.add(new Option(id, id))
 ui.photo.value = photos.includes(params.get('photo')) ? params.get('photo') : photos[0]
 ui.path.value = PATH_IDS.includes(params.get('path')) ? params.get('path') : DEFAULT_CAMERA_PATH
 
@@ -166,8 +178,13 @@ addEventListener('keydown', (event) => {
 
 function setPlaying(playing) {
   state.playing = playing
-  ui.play.textContent = playing ? '暂停' : '播放'
+  ui.play.textContent = t(playing ? 'cmp.pause' : 'cmp.play')
 }
+
+document.querySelector('[data-topbar-end]').prepend(createLanguageSelect())
+applyTranslations(document)
+renderText()
+onLanguageChange(renderText)
 
 // ---------------------------------------------------------------------------
 // Loading
@@ -190,7 +207,8 @@ async function load() {
   const variant = ui.depth.value
   const info = splatInfo[`/verification/splats/${slug}.json`]
   history.replaceState(null, '', `?photo=${slug}&depth=${variant}&path=${ui.path.value}`)
-  ui.status.textContent = `加载 ${slug}…`
+  captions.status = () => t('cmp.loadingSlug', { slug })
+  renderText()
 
   const [imageData, depthBuffer] = await Promise.all([
     loadPhoto(slug),
@@ -236,18 +254,26 @@ async function load() {
   state.splat = splat
   splatScene.add(splat)
 
-  ui.ldiCaption.textContent = `LDI · ${fixtureMeta[`/verification/fixtures/${slug}/meta.json`].depth[variant].label} · ${stats.layerCount ?? settings.layerCount} 层 · 推填预览，PatchMatch 烘焙中…`
-  ui.splatCaption.textContent = `SHARP · 加载 ${(info.bytes / 1e6).toFixed(0)}MB…`
-  ui.status.textContent = `${slug} · FOV ${info.fovYDegrees}°（${info.fovSource}） · 近景锚点 1% 深度 ${info.depthPercentiles['1']}m → zNear ${state.projection.zNear.toFixed(2)}`
+  const depthLabel = fixtureMeta[`/verification/fixtures/${slug}/meta.json`].depth[variant].label
+  const mb = (info.bytes / 1e6).toFixed(0)
+  const zNear = state.projection.zNear.toFixed(2)
+  captions.ldi = () => t('cmp.ldiBaking', { depth: depthLabel, n: stats.layerCount ?? settings.layerCount })
+  captions.splat = () => t('cmp.splatLoading', { mb })
+  captions.status = () =>
+    t('cmp.status', { slug, fov: info.fovYDegrees, source: info.fovSource, depth: info.depthPercentiles['1'], zNear })
+  renderText()
 
   await Promise.all([
     ldi.bakeInpainting(settings, { isCurrent: () => token === state.loadToken }).then((baked) => {
       if (token !== state.loadToken) return
-      ui.ldiCaption.textContent = `LDI · ${fixtureMeta[`/verification/fixtures/${slug}/meta.json`].depth[variant].label} · ${settings.layerCount} 层 · ${baked.inpainter} · 构建+烘焙 ${Math.round(performance.now() - t0)}ms`
+      const ms = Math.round(performance.now() - t0)
+      captions.ldi = () => t('cmp.ldiDone', { depth: depthLabel, n: settings.layerCount, inpainter: baked.inpainter, ms })
+      renderText()
     }),
     splat.initialized.then(() => {
       if (token !== state.loadToken) return
-      ui.splatCaption.textContent = `SHARP · ${info.count.toLocaleString()} 高斯 · ${(info.bytes / 1e6).toFixed(0)}MB · 推理 ${info.seconds}s（RTX 5070 Ti Laptop）`
+      captions.splat = () => t('cmp.splatDone', { count: info.count.toLocaleString(), mb, seconds: info.seconds })
+      renderText()
     })
   ])
   if (token === state.loadToken) document.body.dataset.ready = slug

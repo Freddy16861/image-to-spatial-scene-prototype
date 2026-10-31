@@ -7,7 +7,7 @@
 .compare-controls .grow input { flex: 1; accent-color: var(--accent); }
 .compare-controls input[type='range'], .compare-controls input[type='checkbox'] { accent-color: var(--accent); }
 .views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
-.views .muted { margin-right: 6px; }
+.views .muted { margin-inline-end: 6px; }
 .compare-stage { padding: 14px; }
 .panes { display: flex; gap: 12px; justify-content: center; }
 figure { margin: 0; }

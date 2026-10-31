@@ -13,8 +13,9 @@ import { LdiScene } from '../scene/LdiScene.js'
 import { SplatScene } from '../scene/SplatScene.js'
 import { probeGpuService, requestSplat } from '../gpu/gpuService.js'
 import { resizeImageToCanvas } from '../depth/resizeImageToCanvas.js'
-import { createInterface } from '../ui/createInterface.js'
-import { downloadBlob, isSupported as canRecord, recordLoop } from '../export/recordLoop.js'
+import { createInterface, sampleTitle } from '../ui/createInterface.js'
+import { t, text, tOr } from '../i18n/index.js'
+import { downloadBlob, extensionFor, isSupported as canRecord, recordLoop } from '../export/recordLoop.js'
 import { CAMERA_PATHS, DEFAULT_CAMERA_PATH, isPresetPath } from '../config/cameraPaths.js'
 
 // No sample is auto-loaded: the pipeline only runs on an image the user chose,
@@ -33,6 +34,7 @@ const MOTION_AND_DEBUG_KEYS = new Set([
   'showDepth',
   'showCutMask',
   'loopSeconds',
+  'exportFormat',
   'renderEngine'
 ])
 
@@ -106,7 +108,7 @@ export function createApp({ root }) {
     // says why a requested SHARP run ended up on LDI — it is shown, always.
     engine: 'ldi',
     fallbackReason: null,
-    gpu: { available: false, reason: '尚未检测' },
+    gpu: { available: false, reason: () => t('err.gpuUnchecked') },
     // This session's results, for the home page.
     processStartedAt: 0,
     recents: new Set(),
@@ -120,7 +122,7 @@ export function createApp({ root }) {
   })
 
   if (!canRecord()) {
-    ui.disableRecording('这个浏览器不支持 MediaRecorder / WebM')
+    ui.disableRecording()
   }
 
   function preset() {
@@ -132,24 +134,24 @@ export function createApp({ root }) {
       const source = await loadUserImage(file)
       await process(source)
     } catch (error) {
-      ui.setBusy('无法读取图片', error.message)
+      ui.setBusy(() => t('busy.cantReadImage'), error.message)
       setTimeout(() => ui.setBusy(null), 2400)
     }
   }
 
   async function loadSample(sample) {
     try {
-      const source = await loadImageUrl(`/samples/${sample.file}`, sample.title)
+      const source = await loadImageUrl(`/samples/${sample.file}`, () => sampleTitle(sample))
       await process(source)
     } catch (error) {
-      ui.setBusy('无法加载示例', error.message)
+      ui.setBusy(() => t('busy.cantLoadSample'), error.message)
       setTimeout(() => ui.setBusy(null), 2400)
     }
   }
 
   async function refreshGpuStatus() {
     if (settings.renderEngine === 'ldi') {
-      ui.setGpuStatus({ state: 'down', detail: '已在高级设置里选择 LDI（浏览器）' })
+      ui.setGpuStatus({ state: 'down', detail: () => t('gpuDetail.ldiChosen') })
       return
     }
     const gpu = await probeGpuService()
@@ -157,9 +159,9 @@ export function createApp({ root }) {
     if (!gpu.available) {
       ui.setGpuStatus({ state: 'down', gpu: gpu.gpu, detail: gpu.reason })
     } else if (warmup && warmup !== 'ready' && warmup !== 'failed') {
-      ui.setGpuStatus({ state: 'warming', gpu: gpu.gpu, detail: '首次加载模型约 30 秒' })
+      ui.setGpuStatus({ state: 'warming', gpu: gpu.gpu, detail: () => t('gpuDetail.warming') })
     } else {
-      ui.setGpuStatus({ state: 'ready', gpu: gpu.gpu, detail: `${gpu.gpu} · 图片只在这台电脑上处理` })
+      ui.setGpuStatus({ state: 'ready', gpu: gpu.gpu, detail: () => t('gpuDetail.ready', { gpu: gpu.gpu }) })
     }
   }
 
@@ -193,7 +195,7 @@ export function createApp({ root }) {
     state.processStartedAt = performance.now()
     splat.clear()
     setEngine('ldi')
-    ui.setTitle(source.label ?? '预览')
+    ui.setTitle(source.label ?? (() => t('viewer.title')))
     ui.hideDropzone()
     ui.setMotionBarVisible(true)
 
@@ -203,13 +205,13 @@ export function createApp({ root }) {
 
     const warm = realEstimator.isWarm(settings.depthModel)
     if (settings.instantPreview && (wantSharp || !warm)) {
-      ui.setBusy('快速预览中', '正在用启发式深度先渲染一版')
+      ui.setBusy(() => t('busy.preview'), () => t('busy.previewDetail'))
       const preview = await heuristicEstimator.estimate(source, { maxSourceSize })
       if (generation !== state.generation) return
       // Preview only. The real result replaces this within seconds, so
       // baking the expensive inpainter here is pure waste — it burned ~300s of
       // LaMa on a result that was about to be thrown away.
-      adopt(preview, '启发式预览深度', { preview: true })
+      adopt(preview, () => t('depth.heuristicPreview'), { preview: true })
     }
 
     if (wantSharp) {
@@ -227,18 +229,18 @@ export function createApp({ root }) {
       } else {
         state.fallbackReason = state.gpu.reason
       }
-      console.warn(`[engine] 使用 LDI 回退：${state.fallbackReason}`)
+      console.warn(`[engine] 使用 LDI 回退：${text(state.fallbackReason)}`)
     }
 
     await runLdi(source, generation, maxSourceSize, warm)
   }
 
   async function runSharp(source, generation, maxSourceSize) {
-    ui.setBusy('生成 3D 高斯（SHARP）', `本机 GPU · ${state.gpu.gpu ?? ''} · 约 5 秒`)
+    ui.setBusy(() => t('busy.sharp'), () => t('busy.sharpDetail', { gpu: state.gpu.gpu ?? '' }))
     const { canvas } = resizeImageToCanvas(source.image, maxSourceSize)
     const { bytes, info } = await requestSplat(canvas)
     if (generation !== state.generation) return
-    ui.setBusy('载入 3D 高斯', `${(info.count / 10000).toFixed(0)} 万个 · ${(info.bytes / 1048576).toFixed(0)}MB`)
+    ui.setBusy(() => t('busy.loadSplat'), () => `${t('fmt.gaussians', { count: info.count })} · ${(info.bytes / 1048576).toFixed(0)}MB`)
     await splat.load(bytes, info)
     if (generation !== state.generation) {
       splat.clear()
@@ -252,15 +254,16 @@ export function createApp({ root }) {
     setEngine('sharp')
     syncProjection()
     publishSplatHud()
-    ui.setStatus(`SHARP 3D 高斯 · ${state.source?.label ?? ''}`)
+    ui.setStatus(() => t('status.sharp', { label: text(state.source?.label) }))
     ui.setBusy(null)
     recordResult(source, 'SHARP')
   }
 
   async function runLdi(source, generation, maxSourceSize, warm) {
+    const approxMb = DEPTH_MODELS[settings.depthModel].approxMb
     ui.setBusy(
-      '生成真实深度',
-      warm ? '模型已就绪，推理中…' : `首次运行需要下载 ${DEPTH_MODELS[settings.depthModel].approxMb}MB 权重`
+      () => t('busy.depth'),
+      () => (warm ? t('busy.depthWarm') : t('busy.depthDownload', { mb: approxMb }))
     )
 
     try {
@@ -274,7 +277,7 @@ export function createApp({ root }) {
       // Never let a fallback pass for the selected model. The ⚠ label flows
       // into the HUD and the status line so a downgraded run is unmistakable.
       const label = real.fallbackReason
-        ? `⚠ ${real.modelStatus}（${DEPTH_MODELS[real.requestedModel].label} 加载失败）`
+        ? () => t('depth.fallbackLabel', { status: real.modelStatus, model: DEPTH_MODELS[real.requestedModel].label })
         : real.modelStatus
       adopt(real, label)
       recordResult(source, 'LDI')
@@ -282,9 +285,9 @@ export function createApp({ root }) {
       if (generation !== state.generation) return
       if (!state.raw) {
         const fallback = await heuristicEstimator.estimate(source, { maxSourceSize })
-        adopt(fallback, '启发式深度（模型加载失败）')
+        adopt(fallback, () => t('depth.heuristicFailed'))
       }
-      ui.setStatus(`模型不可用：${error.message}`)
+      ui.setStatus(() => t('status.modelUnavailable', { error: error.message }))
     } finally {
       if (generation === state.generation) ui.setBusy(null)
     }
@@ -358,8 +361,12 @@ export function createApp({ root }) {
       return
     }
     syncProjection()
-    const fallback = state.fallbackReason ? ` · ⚠ 未用 SHARP：${state.fallbackReason}` : ''
-    ui.setStatus(`${state.depthLabel} · ${state.source?.label ?? ''}${fallback}`)
+    const { depthLabel, source, fallbackReason } = state
+    ui.setStatus(
+      () =>
+        `${text(depthLabel)} · ${text(source?.label)}` +
+        (fallbackReason ? t('status.noSharp', { reason: text(fallbackReason) }) : '')
+    )
     publishHud(stats)
     // The push-fill preview textures are already in place; a throwaway depth
     // map does not earn a bake.
@@ -376,45 +383,58 @@ export function createApp({ root }) {
       `${requested}${stats.inpainter}${provider}${stats.inpaintMs ? ` ${Math.round(stats.inpaintMs)}ms` : ''}` +
       (stats.inpaintError ? ' ⚠' : '')
     stats = { ...stats, inpainter: fillValue, inpaintMs: 0, inpaintError: null }
-    ui.setHud([
-      { label: '渲染', value: state.fallbackReason ? 'LDI · ⚠ SHARP 不可用' : 'LDI（浏览器）' },
-      { label: '深度', value: state.depthLabel },
-      { label: '分辨率', value: `${state.raw.width}×${state.raw.height}` },
-      { label: '分层', value: `${stats.layerCount} 层 · 补全带 ${stats.fillRadii.filter(Boolean).join('/')}px` },
-      { label: '三角形', value: `${Math.round(stats.triangles / 1000)}k` },
-      { label: '裁切', value: `${stats.dropped} 全裁 + ${stats.boundary ?? 0} 羽化` },
-      { label: '拉伸残留', value: `${stats.stretched}` },
+    const { depthLabel, raw, fallbackReason } = state
+    ui.setHud(fallbackReason ? 'fallback' : 'ldi', () => [
+      { engine: true, value: fallbackReason ? t('hud.ldiFallback') : t('hud.ldiBrowser') },
+      { label: t('hud.depth'), value: text(depthLabel) },
+      { label: t('hud.resolution'), value: `${raw.width}×${raw.height}` },
+      {
+        label: t('hud.layers'),
+        value: t('hud.layersValue', { n: stats.layerCount, bands: stats.fillRadii.filter(Boolean).join('/') })
+      },
+      { label: t('hud.triangles'), value: `${Math.round(stats.triangles / 1000)}k` },
+      { label: t('hud.cut'), value: t('hud.cutValue', { dropped: stats.dropped, feathered: stats.boundary ?? 0 }) },
+      { label: t('hud.stretch'), value: `${stats.stretched}` },
       {
         // NEVER hardcode a tier name here. `stats.inpainter` is set by
         // bakeInpainting from what actually ran; this line previously said
         // "降级 bfs" whenever anything failed, which reported a BFS fallback
         // while PatchMatch was in fact doing the work. Third time this class of
         // bug shipped — the rule is now: display the value, annotate the error.
-        label: '填充',
+        label: t('hud.fill'),
         value:
           `${stats.inpainter}${stats.inpaintMs ? ` ${Math.round(stats.inpaintMs)}ms` : ''}` +
           (stats.inpaintError ? ' ⚠' : '')
       },
-      { label: '重建', value: `${Math.round(stats.buildMs)} ms` },
-      { label: 'FPS', value: '—' }
+      { label: t('hud.rebuild'), value: `${Math.round(stats.buildMs)} ms` },
+      { label: 'FPS', value: '—', fps: true }
     ])
   }
 
   function publishSplatHud() {
     const info = splat.info
     const transferMs = Math.max(0, info.roundTripMs - (info.seconds + info.fovSeconds) * 1000)
-    const fov =
-      info.fovEstimated && Math.abs(info.fovEstimated - info.fovYDegrees) > 0.01
-        ? `${info.fovYDegrees}°（估计 ${info.fovEstimated}°，已夹到 35–75°）`
-        : `${info.fovYDegrees}°（${info.fovSource}）`
-    ui.setHud([
-      { label: '渲染', value: 'SHARP 3D 高斯（本机 GPU）' },
-      { label: 'GPU', value: state.gpu.gpu ?? '—' },
-      { label: '分辨率', value: `${info.width}×${info.height}` },
-      { label: '高斯', value: `${(info.count / 10000).toFixed(0)} 万 · ${(info.bytes / 1048576).toFixed(0)}MB` },
-      { label: 'FOV', value: fov },
-      { label: '推理', value: `SHARP ${info.seconds}s + FOV ${info.fovSeconds}s + 传输 ${Math.round(transferMs)}ms` },
-      { label: 'FPS', value: '—' }
+    const clamped = info.fovEstimated && Math.abs(info.fovEstimated - info.fovYDegrees) > 0.01
+    const gpu = state.gpu.gpu
+    ui.setHud('sharp', () => [
+      { engine: true, value: t('hud.sharp') },
+      { label: 'GPU', value: gpu ?? '—' },
+      { label: t('hud.resolution'), value: `${info.width}×${info.height}` },
+      {
+        label: t('hud.gaussians'),
+        value: `${t('fmt.gaussians', { count: info.count })} · ${(info.bytes / 1048576).toFixed(0)}MB`
+      },
+      {
+        label: 'FOV',
+        value: clamped
+          ? t('hud.fovClamped', { fov: info.fovYDegrees, estimated: info.fovEstimated })
+          : `${info.fovYDegrees}° (${info.fovSource})`
+      },
+      {
+        label: t('hud.inference'),
+        value: t('hud.inferenceValue', { sharp: info.seconds, fov: info.fovSeconds, transfer: Math.round(transferMs) })
+      },
+      { label: 'FPS', value: '—', fps: true }
     ])
   }
 
@@ -429,12 +449,12 @@ export function createApp({ root }) {
         isCurrent: () => generation === state.generation && bakeId === state.bake,
         onProgress: (update) => {
           if (update?.error) {
-            ui.setStatus(`填充失败：${update.error}`)
+            ui.setStatus(() => t('status.fillFailed', { error: update.error }))
             return
           }
-          ui.setBusy('填充空洞', update?.text ?? `层 ${update?.layer ?? ''}`)
+          ui.setBusy(() => t('busy.fill'), update?.text ?? (() => t('busy.layer', { n: update?.layer ?? '' })))
           if (typeof update?.progress === 'number') {
-            ui.setBusyDetail({ text: update.text ?? '烘焙纹理', progress: update.progress })
+            ui.setBusyDetail({ text: update.text ?? (() => t('busy.bake')), progress: update.progress })
           }
         }
       })
@@ -444,12 +464,12 @@ export function createApp({ root }) {
         if (state.engine !== 'ldi') return
         publishHud(stats)
         if (stats.inpaintError) {
-          ui.setStatus(`⚠ ${stats.inpaintError} — 当前显示的是推填预览`)
+          ui.setStatus(() => t('status.inpaintDowngrade', { error: stats.inpaintError }))
         }
       })
       .catch((error) => {
         ui.setBusy(null)
-        ui.setStatus(`填充失败：${error.message}`)
+        ui.setStatus(() => t('status.fillFailed', { error: error.message }))
       })
   }
 
@@ -492,12 +512,12 @@ export function createApp({ root }) {
   // verification/fixtures/<name>/ and the suite picks them up.
   function exportFixture() {
     if (!state.raw) {
-      ui.setStatus('先上传一张图片')
+      ui.setStatus(() => t('status.uploadFirst'))
       return
     }
     const { width, height, imageData, depth } = state.raw
     if (!depth) {
-      ui.setStatus('当前深度来源没有暴露原始深度，无法导出')
+      ui.setStatus(() => t('status.noRawDepth'))
       return
     }
 
@@ -525,7 +545,7 @@ export function createApp({ root }) {
             width,
             height,
             note: '',
-            capturedWith: `${state.depthLabel ?? '未知深度来源'} @ ${new Date().toISOString()}`
+            capturedWith: `${text(state.depthLabel) || 'unknown depth source'} @ ${new Date().toISOString()}`
           },
           null,
           2
@@ -534,7 +554,7 @@ export function createApp({ root }) {
       `meta-${stamp}.json`
     )
 
-    ui.setStatus(`诊断包已导出（3 个文件，时间戳 ${stamp}）。去掉时间戳后缀放进 verification/fixtures/<名字>/`)
+    ui.setStatus(() => t('status.fixtureExported', { stamp }))
   }
 
   // Debug views that repaint the whole frame cannot be combined — enabling one
@@ -551,7 +571,7 @@ export function createApp({ root }) {
         if (other !== key) settings[other] = false
       }
       ui.syncControls(settings)
-      if (state.engine === 'sharp') ui.setStatus('调试视图只对 LDI 生效；切到「渲染方式：LDI」再看')
+      if (state.engine === 'sharp') ui.setStatus(() => t('status.debugLdiOnly'))
     }
 
     if (key === 'inpainter' && value === 'auto') {
@@ -624,6 +644,19 @@ export function createApp({ root }) {
     syncProjection()
   }
 
+  // Source-photo resolution, long edge capped at 2560 (safe for hardware
+  // H.264), both sides even as video encoders require.
+  function exportResolution() {
+    const aspect = sizeAspect()
+    const source = state.raw ?? splat.info
+    const sourceLong = source ? Math.max(source.width, source.height) : 1920
+    const long = Math.min(2560, Math.max(1280, sourceLong))
+    const even = (value) => Math.max(2, Math.round(value / 2) * 2)
+    return aspect >= 1
+      ? { width: even(long), height: even(long / aspect) }
+      : { width: even(long * aspect), height: even(long) }
+  }
+
   // Records exactly one period of the current preset path, so the first and
   // last frames join without a cut. Manual modes have no period, so the export
   // falls back to the default cinematic dolly path rather than recording a still.
@@ -636,9 +669,26 @@ export function createApp({ root }) {
     const previousMode = settings.motionMode
     settings.motionMode = path
 
+    // The on-screen canvas is only as big as the stage, so a recording of it is
+    // visibly softer than the photo. Render the take at the source resolution
+    // instead (long edge capped for the video encoder), then put the canvas back.
+    const cssWidth = parseInt(ui.canvas.style.width, 10) || ui.canvas.clientWidth
+    const cssHeight = parseInt(ui.canvas.style.height, 10) || ui.canvas.clientHeight
+    const exportSize = exportResolution()
+    renderer.setPixelRatio(1)
+    renderer.setSize(exportSize.width, exportSize.height, false)
+    ui.canvas.style.width = `${cssWidth}px`
+    ui.canvas.style.height = `${cssHeight}px`
+    const fps = 30
+    // ~0.2 bits per pixel per frame, i.e. the old 12 Mbps at 1080p30.
+    const bitrate = Math.round(Math.min(40e6, Math.max(8e6, exportSize.width * exportSize.height * fps * 0.2)))
+
     try {
-      const { blob, totalFrames, fps } = await recordLoop({
+      const { blob, mimeType, totalFrames } = await recordLoop({
         canvas: ui.canvas,
+        fps,
+        bitrate,
+        format: settings.exportFormat,
         seconds: settings.loopSeconds,
         renderFrame: async (phase) => {
           rig.setPhase(phase, settings, sceneMetrics())
@@ -651,17 +701,23 @@ export function createApp({ root }) {
           }
         },
         onProgress: ({ progress }) => {
-          ui.setBusy('录制循环', `${CAMERA_PATHS[path].label} · ${settings.loopSeconds}s`)
-          ui.setBusyDetail({ text: '逐帧渲染中', progress })
+          const seconds = settings.loopSeconds
+          ui.setBusy(() => t('busy.record'), () => `${tOr(`path.${path}`, CAMERA_PATHS[path].label)} · ${seconds}s`)
+          ui.setBusyDetail({ text: () => t('busy.recordFrames'), progress })
         }
       })
 
-      downloadBlob(blob, `fredepth-loop-${path}-${settings.loopSeconds}s-${Date.now()}.webm`)
-      ui.setStatus(`已导出 ${totalFrames} 帧 @ ${fps}fps · ${(blob.size / 1048576).toFixed(1)}MB`)
+      downloadBlob(blob, `fredepth-loop-${path}-${settings.loopSeconds}s-${Date.now()}.${extensionFor(mimeType)}`)
+      const mb = (blob.size / 1048576).toFixed(1)
+      ui.setStatus(() => t('status.exported', { frames: totalFrames, fps, mb }))
     } catch (error) {
-      ui.setStatus(`录制失败：${error.message}`)
+      ui.setStatus(() => t('status.recordFailed', { error: error.message }))
     } finally {
       settings.motionMode = previousMode
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+      renderer.setSize(cssWidth, cssHeight, false)
+      ui.canvas.style.width = `${cssWidth}px`
+      ui.canvas.style.height = `${cssHeight}px`
       state.recording = false
       ui.setRecording(false)
       ui.setBusy(null)
@@ -693,7 +749,7 @@ export function createApp({ root }) {
     // The motion bar has nothing to drive until an image is loaded.
     ui.setMotionBarVisible(false)
     animate()
-    ui.setStatus('等待上传图片')
+    ui.setStatus(() => t('status.waiting'))
     refreshGpuStatus()
     state.gpuTimer = setInterval(refreshGpuStatus, GPU_POLL_MS)
   }
@@ -732,7 +788,7 @@ function loadImageUrl(url, label) {
         height: image.naturalHeight,
         depthPreset: 'uploaded'
       })
-    image.onerror = () => reject(new Error(`无法加载 ${url}`))
+    image.onerror = () => reject(new Error(t('err.loadUrl', { url })))
     image.src = url
   })
 }

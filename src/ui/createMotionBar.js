@@ -1,5 +1,6 @@
 import { CAMERA_PATHS, MANUAL_MODES, PATH_IDS } from '../config/cameraPaths.js'
 import { renderIcon } from './motionIcons.js'
+import { t, tOr } from '../i18n/index.js'
 
 // Camera-path toolbar, directly under the stage.
 //
@@ -17,16 +18,19 @@ export function createMotionBar(host, settings, onChange) {
   const bar = document.createElement('div')
   bar.className = 'motionbar'
   bar.setAttribute('role', 'toolbar')
-  bar.setAttribute('aria-label', '运镜方式')
 
   const buttons = new Map()
   const entries = [
-    ...PATH_IDS.map((id) => ({ id, label: CAMERA_PATHS[id].label, hint: CAMERA_PATHS[id].describe })),
+    ...PATH_IDS.map((id) => ({
+      id,
+      label: () => tOr(`path.${id}`, CAMERA_PATHS[id].label),
+      hint: () => tOr(`path.${id}.describe`, CAMERA_PATHS[id].describe)
+    })),
     { divider: true },
     ...Object.entries(MANUAL_MODES).map(([id, mode]) => ({
       id,
-      label: mode.label.replace('（调试）', ''),
-      hint: '调试用：自由控制无法标定，总能找到合成崩掉的角度',
+      label: () => tOr(`path.${id}`, mode.label),
+      hint: () => t('motion.debugHint'),
       manual: true
     }))
   ]
@@ -42,8 +46,7 @@ export function createMotionBar(host, settings, onChange) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = `motionbar-btn${entry.manual ? ' manual' : ''}`
-    button.innerHTML = `${renderIcon(entry.id)}<span>${entry.label}</span>`
-    button.title = entry.hint ? `${entry.label}：${entry.hint}` : entry.label
+    button.innerHTML = `${renderIcon(entry.id)}<span></span>`
     button.dataset.mode = entry.id
     button.setAttribute('aria-pressed', 'false')
 
@@ -52,14 +55,24 @@ export function createMotionBar(host, settings, onChange) {
       onChange(entry.id)
     })
 
-    buttons.set(entry.id, button)
+    buttons.set(entry.id, { button, entry })
     bar.append(button)
   }
+
+  function translate() {
+    bar.setAttribute('aria-label', t('motion.label'))
+    for (const { button, entry } of buttons.values()) {
+      const label = entry.label()
+      button.querySelector('span').textContent = label
+      button.title = `${label}: ${entry.hint()}`
+    }
+  }
+  translate()
 
   host.append(bar)
 
   function setActive(id) {
-    for (const [key, button] of buttons) {
+    for (const [key, { button }] of buttons) {
       const active = key === id
       button.classList.toggle('active', active)
       button.setAttribute('aria-pressed', String(active))
@@ -70,6 +83,7 @@ export function createMotionBar(host, settings, onChange) {
   return {
     element: bar,
     setActive,
+    translate,
     setVisible(visible) {
       bar.hidden = !visible
     }

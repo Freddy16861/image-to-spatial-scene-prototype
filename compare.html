@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,46 +11,48 @@
       <aside class="sidebar">
         <a class="brand" href="/">
           <span class="brand-icon"><svg class="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
-          <span>Fredepth<small>单张照片 → 3D 空间</small></span>
+          <span>Fredepth<small data-i18n="brand.tagline"></small></span>
         </a>
-        <div class="nav-label">工作区</div>
-        <a class="nav" href="/">首页</a>
-        <div class="nav-label">工具</div>
-        <a class="nav active" href="/compare.html">LDI vs SHARP 对比</a>
+        <div class="nav-label" data-i18n="nav.workspace"></div>
+        <a class="nav" href="/" data-i18n="nav.home"></a>
+        <div class="nav-label" data-i18n="nav.tools"></div>
+        <a class="nav active" href="/compare.html" data-i18n="nav.compare"></a>
       </aside>
 
       <main class="main">
         <header class="topbar">
-          <div class="breadcrumb">LDI vs SHARP 对比</div>
-          <div class="local-badge">LOCAL ONLY</div>
+          <div class="breadcrumb" data-i18n="cmp.title"></div>
+          <div class="topbar-end" data-topbar-end>
+            <div class="local-badge">LOCAL ONLY</div>
+          </div>
         </header>
 
         <div class="content compare-content">
           <div class="page-title compact">
             <div>
               <h1>LDI vs SHARP</h1>
-              <p class="muted status" data-status>加载中…</p>
+              <p class="muted status" data-status></p>
             </div>
           </div>
 
           <div class="panel compare-controls">
-            <label>照片 <select data-photo></select></label>
-            <label>LDI 深度 <select data-depth></select></label>
-            <label>运镜 <select data-path></select></label>
-            <button data-play>暂停</button>
-            <label class="grow">相位 <input data-phase type="range" min="0" max="1" step="0.001" value="0" /></label>
-            <label>幅度 <input data-amp type="range" min="1" max="3" step="0.25" value="1" /> <span data-amp-value>1×</span></label>
-            <label title="应用默认会按 LDI 场景的洞/裁切风险缩小运镜幅度"><input data-safe type="checkbox" checked /> LDI 风险自适应</label>
+            <label><span data-i18n="cmp.photo"></span> <select data-photo></select></label>
+            <label><span data-i18n="cmp.depth"></span> <select data-depth></select></label>
+            <label><span data-i18n="cmp.path"></span> <select data-path></select></label>
+            <button data-play></button>
+            <label class="grow"><span data-i18n="cmp.phase"></span> <input data-phase type="range" min="0" max="1" step="0.001" value="0" /></label>
+            <label><span data-i18n="cmp.amp"></span> <input data-amp type="range" min="1" max="3" step="0.25" value="1" /> <span data-amp-value>1×</span></label>
+            <label data-i18n-title="cmp.safeTitle"><input data-safe type="checkbox" checked /> <span data-i18n="cmp.safe"></span></label>
           </div>
 
           <nav class="views">
-            <span class="muted">静态视角（与 visual-regression 相同）</span>
-            <button data-view="reference">参考</button>
-            <button data-view="left">左</button>
-            <button data-view="right">右</button>
-            <button data-view="up">上</button>
-            <button data-view="dolly">推近</button>
-            <button data-view="">回到运镜</button>
+            <span class="muted" data-i18n="cmp.views"></span>
+            <button data-view="reference" data-i18n="cmp.view.reference"></button>
+            <button data-view="left" data-i18n="cmp.view.left"></button>
+            <button data-view="right" data-i18n="cmp.view.right"></button>
+            <button data-view="up" data-i18n="cmp.view.up"></button>
+            <button data-view="dolly" data-i18n="cmp.view.dolly"></button>
+            <button data-view="" data-i18n="cmp.view.back"></button>
           </nav>
 
           <div class="panel compare-stage">

@@ -1,6 +1,6 @@
 """Local GPU depth service.
 
-    .venv/Scripts/python -m uvicorn depth_service.server:app --host 127.0.0.1 --port 8765
+    .venv/Scripts/python -m uvicorn depth_service.server:app --host 127.0.0.1 --port 8767
 
 Binds to 127.0.0.1 only: photographs never leave this machine, which is the
 same promise the browser-only pipeline made.

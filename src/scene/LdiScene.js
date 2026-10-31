@@ -8,6 +8,7 @@ import { getInpainter, PREVIEW_INPAINTER } from '../inpaint/index.js'
 import { pushFill } from '../inpaint/pushFill.js'
 import { buildLdiGeometry } from './buildLdiGeometry.js'
 import { ldiFlatFragmentShader, ldiFragmentShader, ldiVertexShader } from '../shaders/ldi.glsl.js'
+import { t } from '../i18n/index.js'
 
 const CUT_COLOUR = new THREE.Color(0xff2d4a) // dropped at a depth discontinuity
 const STRETCH_COLOUR = new THREE.Color(0xffd23d) // kept, but spanning enough depth to smear
@@ -245,7 +246,7 @@ export class LdiScene {
         } catch (error) {
           // Record the first failure only; a later tier succeeding does not
           // erase the fact that the selected one could not run.
-          if (!failure) failure = `${candidate.id}：${error.message}`
+          if (!failure) failure = `${candidate.id}: ${error.message}`
           console.warn(`[inpaint] 层 ${layer.index} 的 ${candidate.id} 失败：`, error?.message ?? error)
         }
       }
@@ -277,7 +278,7 @@ export class LdiScene {
       inpainterRequested: settings.inpainter,
       executionProvider: provider,
       inpaintDetails: layerRuns,
-      inpaintError: failure ? `${failure}（已降级到 ${actual}）` : null,
+      inpaintError: failure ? t('err.inpaintDowngraded', { failure, actual }) : null,
       inpaintMs: performance.now() - started
     }
     return this.stats

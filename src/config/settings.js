@@ -20,6 +20,7 @@ export const settings = {
 
   // Export
   loopSeconds: 8, // 4 | 6 | 8 | 12
+  exportFormat: 'mp4', // mp4 | webm
 
   // Depth conditioning
   depthFilter: 'guided', // 'guided' | 'bilateral' (bilateral kept for A/B)
