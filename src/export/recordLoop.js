@@ -14,7 +14,17 @@
 // have at each tick, which drops and duplicates frames under load and breaks
 // the loop. Explicit frames make the CONTENT independent of render speed; the
 // TIMING still needs pacing, see below.
+//
+// That pacing is the weak point: MediaRecorder stamps frames with wall-clock
+// time, so every frame that renders slower than its 33ms slot becomes a hitch
+// in the file. A SHARP take measured p50 30ms / p90 41ms per frame — 26 of
+// 240 frames late — and a hidden tab stalls it outright. WebCodecs is
+// therefore the primary path: each frame is encoded with its exact timestamp
+// (i / fps), so the video plays smoothly however long a frame took to render.
+// MediaRecorder stays as the fallback for browsers without VideoEncoder.
 
+import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from 'mp4-muxer'
+import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from 'webm-muxer'
 import { t } from '../i18n/index.js'
 
 const MIME_BY_FORMAT = {
@@ -52,12 +62,97 @@ export async function recordLoop({
   format = 'mp4',
   onProgress
 }) {
+  const totalFrames = Math.max(2, Math.round(seconds * fps))
+  const encoder = await pickEncoder(format, canvas.width, canvas.height, fps, bitrate)
+  if (encoder) return encodeLoop({ canvas, renderFrame, fps, totalFrames, encoder, onProgress })
+  return recordRealtime({ canvas, renderFrame, fps, totalFrames, bitrate, format, onProgress })
+}
+
+// Codec strings: H.264 High / Main / Baseline at level 5.1 (export is capped
+// at a 2560px long edge), VP9 profile 0, VP8.
+const ENCODERS = {
+  mp4: ['avc1.640033', 'avc1.4d0033', 'avc1.420033'],
+  webm: ['vp09.00.41.08', 'vp8']
+}
+
+async function pickEncoder(format, width, height, fps, bitrate) {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null
+  const order = format === 'webm' ? ['webm', 'mp4'] : ['mp4', 'webm']
+  for (const container of order) {
+    for (const codec of ENCODERS[container]) {
+      const config = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality' }
+      if (container === 'mp4') config.avc = { format: 'avc' }
+      try {
+        const { supported } = await VideoEncoder.isConfigSupported(config)
+        if (supported) return { container, config }
+      } catch {
+        // An unknown codec string can throw instead of answering false.
+      }
+    }
+  }
+  return null
+}
+
+async function encodeLoop({ canvas, renderFrame, fps, totalFrames, encoder: { container, config }, onProgress }) {
+  const { width, height } = config
+  const muxer =
+    container === 'mp4'
+      ? new Mp4Muxer({ target: new Mp4Target(), video: { codec: 'avc', width, height, frameRate: fps }, fastStart: 'in-memory' })
+      : new WebmMuxer({ target: new WebmTarget(), video: { codec: config.codec === 'vp8' ? 'V_VP8' : 'V_VP9', width, height, frameRate: fps } })
+
+  let failure = null
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (error) => {
+      failure = error
+    }
+  })
+  videoEncoder.configure(config)
+
+  const frameUs = 1e6 / fps
+  try {
+    for (let frame = 0; frame < totalFrames; frame += 1) {
+      // Exactly one period, as in the realtime path below.
+      await renderFrame(frame / totalFrames)
+      // preserveDrawingBuffer keeps the canvas readable here.
+      const videoFrame = new VideoFrame(canvas, { timestamp: Math.round(frame * frameUs), duration: Math.round(frameUs) })
+      videoEncoder.encode(videoFrame, { keyFrame: frame % (fps * 2) === 0 })
+      videoFrame.close()
+      if (failure) throw failure
+      // Backpressure: a 2560px frame is ~25MB raw; never queue more than a few.
+      while (videoEncoder.encodeQueueSize > 2) {
+        await new Promise((resolve) => videoEncoder.addEventListener('dequeue', resolve, { once: true }))
+      }
+      onProgress?.({ progress: (frame + 1) / totalFrames, frame, totalFrames })
+      // Let the progress bar paint. A MessageChannel hop is not throttled in a
+      // background tab the way requestAnimationFrame and setTimeout are.
+      await yieldToPage()
+    }
+    await videoEncoder.flush()
+    if (failure) throw failure
+  } finally {
+    if (videoEncoder.state !== 'closed') videoEncoder.close()
+  }
+
+  muxer.finalize()
+  const mimeType = container === 'mp4' ? 'video/mp4' : 'video/webm'
+  return { blob: new Blob([muxer.target.buffer], { type: mimeType }), mimeType, totalFrames, fps }
+}
+
+function yieldToPage() {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    channel.port1.onmessage = () => resolve()
+    channel.port2.postMessage(null)
+  })
+}
+
+async function recordRealtime({ canvas, renderFrame, fps, totalFrames, bitrate, format, onProgress }) {
   const mimeType = pickMimeType(format)
   if (!mimeType) {
     throw new Error(t('err.recordUnsupported'))
   }
 
-  const totalFrames = Math.max(2, Math.round(seconds * fps))
   const stream = canvas.captureStream(0)
   const track = stream.getVideoTracks()[0]
   if (!track) throw new Error(t('err.recordNoTrack'))
