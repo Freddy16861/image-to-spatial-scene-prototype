@@ -41,3 +41,6 @@ verification/outputs/_selftest/metrics.json
 
 # Serena (code navigation tool) per-machine project config
 .serena/
+
+# Fredepth intro video project: kept local only, not tracked
+video_intro/
