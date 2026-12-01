@@ -14,6 +14,7 @@
 // developer, and grepping logs works better when they do not change language.
 
 import en from './locales/en.js'
+import cloudMessages from './cloudMessages.js'
 import zhCN from './locales/zh-CN.js'
 import ja from './locales/ja.js'
 import ko from './locales/ko.js'
@@ -83,7 +84,8 @@ export function onLanguageChange(listener) {
 }
 
 export function t(key, vars = {}) {
-  const message = byCode.get(current).messages[key] ?? en[key]
+  const cloud = import.meta.env?.VITE_DEPLOYMENT === 'cloud'
+  const message = (cloud ? cloudMessages[current]?.[key] : undefined) ?? byCode.get(current).messages[key] ?? en[key]
   if (message === undefined) {
     console.warn(`[i18n] missing key: ${key}`)
     return key

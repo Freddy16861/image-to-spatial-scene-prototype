@@ -150,8 +150,8 @@ export function createInterface(root, settings, handlers) {
       <button class="nav active" data-nav="home" type="button">${icon('home')}<span data-i18n="nav.home"></span></button>
       <button class="nav" data-nav="viewer" type="button" disabled>${icon('play')}<span data-i18n="nav.viewer"></span><span class="count" data-recent-count hidden>0</span></button>
 
-      <div class="nav-label" data-i18n="nav.tools"></div>
-      <a class="nav" href="/compare.html" target="_blank" rel="noopener">${icon('split')}<span data-i18n="nav.compare"></span></a>
+      ${import.meta.env?.VITE_DEPLOYMENT !== 'cloud' ? '<div class="nav-label" data-i18n="nav.tools"></div>' : ''}
+      ${import.meta.env?.VITE_DEPLOYMENT !== 'cloud' ? `<a class="nav" href="/compare.html" target="_blank" rel="noopener">${icon('split')}<span data-i18n="nav.compare"></span></a>` : ''}
 
       <div class="sidebar-bottom">
         <span class="dot gray" data-gpu-dot></span>
@@ -165,7 +165,7 @@ export function createInterface(root, settings, handlers) {
         <div class="breadcrumb" data-crumb></div>
         <p class="slogan"><strong dir="ltr">Give every photo depth.</strong><span data-i18n="slogan.sub"></span></p>
         <div class="topbar-end" data-topbar-end>
-          <div class="local-badge">${icon('shield', 14)}LOCAL ONLY</div>
+          <div class="local-badge">${icon('shield', 14)}${import.meta.env?.VITE_DEPLOYMENT === 'cloud' ? 'CLOUD GPU' : 'LOCAL ONLY'}</div>
         </div>
       </header>
 

@@ -1,5 +1,14 @@
 # Fredepth
 
+## 云端研究测试部署
+
+公网研究测试站点：https://fredepth.freclcly.cn/ 。采用 Oracle VPS + 独立 Modal 应用 `fredepth-gpu`（L4）；云端模式会把图片经 VPS 发送至 Modal。本 README 下方的“图片不离开本机”描述仅适用于本地模式。
+
+云端构建使用 `VITE_DEPLOYMENT=cloud npm run build`（PowerShell 先设置环境变量）。任务通过 `/gpu/jobs` 异步提交、轮询及下载，保留本地 `/gpu/splat` 接口。上传与配额、Cookie 隔离和临时结果清理由 `deploy/cloud/web.py` 实现。部署配置和测试在 `deploy/cloud/`；Windows VPS 管理入口及完整使用说明在 `D:\OracleVPS\Fredepth`。
+
+SHARP 仅供非商业科学研究/学术开发，不因免费开放而自动允许产品运营。首次部署采用部署分支工作区打包上线；线上版本的来源和部署包校验记录保存在 VPS `/home/ubuntu/fredepth/source-version.json`。提交或推送 GitHub 不会自动更新 VPS 或 Modal，二者需要分别发布。
+
+
 上传一张照片，得到可信的 3D 视差。全程在本机推理，图片不会离开这台电脑。
 
 两条渲染路径，自动选择：

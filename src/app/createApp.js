@@ -215,7 +215,7 @@ export function createApp({ root }) {
     // for seconds on a large photo, and a probe left in flight across it was
     // judged timed out — a healthy service, reported as unresponsive, and the
     // photo silently went to LDI. Locally the probe answers in milliseconds.
-    const gpuProbe = wantSharp ? await probeGpuService({ timeoutMs: 5000 }) : null
+    const gpuProbe = wantSharp ? await probeGpuService({ timeoutMs: 10000 }) : null
     if (generation !== state.generation) return
 
     const warm = realEstimator.isWarm(settings.depthModel)
@@ -253,7 +253,7 @@ export function createApp({ root }) {
   async function runSharp(source, generation, maxSourceSize) {
     ui.setBusy(() => t('busy.sharp'), () => t('busy.sharpDetail', { gpu: state.gpu.gpu ?? '' }))
     const { canvas } = resizeImageToCanvas(source.image, maxSourceSize)
-    const { bytes, info } = await requestSplat(canvas)
+    const { bytes, info } = await requestSplat(canvas, { onStatus: (detail) => ui.setBusyDetail(detail) })
     if (generation !== state.generation) return
     ui.setBusy(() => t('busy.loadSplat'), () => `${t('fmt.gaussians', { count: info.count })} · ${(info.bytes / 1048576).toFixed(0)}MB`)
     await splat.load(bytes, info)
