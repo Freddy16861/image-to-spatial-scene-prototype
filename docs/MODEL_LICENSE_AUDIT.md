@@ -8,7 +8,7 @@ pending-validation
 
 ## Code License
 
-This local prototype does not declare a redistribution license. Treat it as personal project code unless the owner chooses a license later.
+The project's own code is MIT licensed (see `LICENSE`). Model weights and third-party files keep their own licenses, listed below.
 
 ## Dependencies
 
